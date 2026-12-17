@@ -1,0 +1,35 @@
+import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+
+const nodeEnv = process.env.NODE_ENV || 'development';
+
+if (nodeEnv === 'production' && !process.env.JWT_SECRET) {
+  throw new Error('FATAL: JWT_SECRET environment variable must be set in production.');
+}
+
+export const env = {
+  nodeEnv,
+  isProd: nodeEnv === 'production',
+  port: Number(process.env.PORT) || 5000,
+  mongoUri: process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/sahitya_bhavan',
+  jwtSecret: process.env.JWT_SECRET || 'dev_only_sahitya_bhavan_change_in_prod_key_2026',
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
+  clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  smtp: {
+    host: process.env.SMTP_HOST || '',
+    port: Number(process.env.SMTP_PORT) || 587,
+    user: process.env.SMTP_USER || '',
+    pass: process.env.SMTP_PASS || '',
+    from: process.env.EMAIL_FROM || 'Sahitya Bhavan <no-reply@sahityabhavan.in>',
+  },
+  teacherDefault: {
+    username: (process.env.TEACHER_DEFAULT_USERNAME || 'teacher').toLowerCase().trim(),
+    password: process.env.TEACHER_DEFAULT_PASSWORD || 'teacher',
+  },
+};

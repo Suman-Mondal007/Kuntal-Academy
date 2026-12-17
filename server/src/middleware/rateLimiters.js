@@ -1,0 +1,65 @@
+import rateLimit from 'express-rate-limit';
+
+function rateLimitHandler(_req, res, _next, options) {
+  res.status(options.statusCode).json({
+    success: false,
+    message: options.message?.message || 'Too many requests. Please try again later.',
+    data: null,
+  });
+}
+
+// Strict rate limit for sending OTPs: max 3 per 10 minutes per IP+email
+export const otpSendLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 3,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    return `${req.ip}:${email}`;
+  },
+  message: {
+    message: 'Too many OTP requests. Please wait 10 minutes before requesting another code.',
+  },
+  handler: rateLimitHandler,
+});
+
+// Rate limit for OTP verification attempts
+export const otpVerifyLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    return `${req.ip}:${email}`;
+  },
+  message: {
+    message: 'Too many verification attempts. Please try again later.',
+  },
+  handler: rateLimitHandler,
+});
+
+// Strict rate limit for login endpoints
+export const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    message: 'Too many login attempts. Please wait 15 minutes and try again.',
+  },
+  handler: rateLimitHandler,
+});
+
+// General API limiter
+export const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    message: 'Too many requests from this IP. Please slow down.',
+  },
+  handler: rateLimitHandler,
+});
