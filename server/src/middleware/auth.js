@@ -49,9 +49,15 @@ export const protectAuth = asyncHandler(async (req, _res, next) => {
   }
 
   if (decoded.role === 'student') {
-    const student = await Student.findById(decoded.id);
+    const student = await Student.findById(decoded.id).select('+tokenVersion');
     if (!student) {
       throw new AppError('Student account not found.', 401);
+    }
+    if (
+      typeof decoded.tokenVersion === 'number' &&
+      decoded.tokenVersion !== (student.tokenVersion || 0)
+    ) {
+      throw new AppError('Session invalidated due to password change. Please log in again.', 401);
     }
     req.user = student;
     req.role = 'student';

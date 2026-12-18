@@ -183,3 +183,56 @@ export async function sendStudentStatusEmail({ to, studentName, status }) {
     console.warn(`[Email] Status notification skipped for ${to}: ${error.message}`);
   }
 }
+
+export async function sendPortalNotificationEmail({
+  to,
+  studentName = 'Student',
+  subject,
+  heading,
+  body,
+  ctaPath = '/student',
+  ctaLabel = 'Open Student Portal',
+}) {
+  if (!isSmtpConfigured()) {
+    return;
+  }
+
+  try {
+    const transporter = createTransporter();
+    await transporter.sendMail({
+      from: env.smtp.from,
+      to,
+      subject,
+      html: `
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /></head>
+<body style="margin:0;padding:0;background-color:#EEF5FF;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1E293B;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:28px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background-color:#FFFFFF;border-radius:20px;border:1px solid #DBEAFE;overflow:hidden;">
+          <tr>
+            <td style="background:linear-gradient(135deg,#3B82F6 0%,#2563EB 100%);padding:22px 28px;text-align:center;">
+              <h1 style="margin:0;font-size:22px;color:#FFFFFF;font-family:Georgia,serif;">Sahitya Bhavan</h1>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px;">
+              <p style="margin:0 0 8px;font-size:13px;color:#64748B;">Hello ${studentName},</p>
+              <h2 style="margin:0 0 12px;font-size:19px;color:#1E293B;">${heading}</h2>
+              <p style="margin:0 0 22px;font-size:15px;line-height:1.6;color:#475569;">${body}</p>
+              <a href="${env.clientUrl}${ctaPath}" style="display:inline-block;padding:12px 22px;border-radius:12px;background:linear-gradient(135deg,#3B82F6,#2563EB);color:#FFFFFF;text-decoration:none;font-weight:600;font-size:14px;">${ctaLabel}</a>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`,
+    });
+  } catch (error) {
+    console.warn(`[Email] Portal notification skipped for ${to}: ${error.message}`);
+  }
+}

@@ -4,7 +4,7 @@ const indianMobileRegex = /^[6-9]\d{9}$/;
 
 export const sendOtpSchema = z.object({
   email: z.string().trim().email('Please enter a valid email address.').toLowerCase(),
-  purpose: z.enum(['signup', 'reset_password']).optional().default('signup'),
+  purpose: z.enum(['signup', 'reset_password', 'change_email']).optional().default('signup'),
 });
 
 export const verifyOtpSchema = z.object({
@@ -13,7 +13,7 @@ export const verifyOtpSchema = z.object({
     .string()
     .trim()
     .regex(/^\d{6}$/, 'OTP must be a 6-digit number.'),
-  purpose: z.enum(['signup', 'reset_password']).optional().default('signup'),
+  purpose: z.enum(['signup', 'reset_password', 'change_email']).optional().default('signup'),
 });
 
 export const studentRegisterSchema = z

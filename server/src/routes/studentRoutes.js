@@ -1,0 +1,147 @@
+import { Router } from 'express';
+import {
+  addSearchHistory,
+  changeStudentPassword,
+  createChangeRequest,
+  getSearchHistory,
+  getStudentDashboard,
+  listMyChangeRequests,
+  listNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+  updatePreferences,
+  updateStudentProfile,
+  uploadStudentProfilePhoto,
+} from '../controllers/studentPortalController.js';
+import {
+  addDoubtFollowup,
+  createDoubt,
+  getAttemptReview,
+  getMockTestForTaking,
+  getStudentAttendance,
+  getStudentDoubtDetail,
+  getStudentTimetable,
+  listStudentDoubts,
+  listStudentFees,
+  listStudentHomework,
+  listStudentMockTests,
+  listStudentNotes,
+  listStudentNotices,
+  listStudentResults,
+  markNoticeRead,
+  submitDoubtFeedback,
+  submitHomework,
+  submitMockTest,
+} from '../controllers/studentModulesController.js';
+import { protectAuth, protectStudent } from '../middleware/auth.js';
+import { doubtSubmitLimiter, uploadLimiter } from '../middleware/rateLimiters.js';
+import {
+  uploadDoubtMedia,
+  uploadHomeworkFiles,
+  uploadProfilePhoto,
+} from '../middleware/upload.js';
+import { validate } from '../middleware/validate.js';
+import {
+  addSearchHistorySchema,
+  changeStudentPasswordSchema,
+  createChangeRequestSchema,
+  createDoubtSchema,
+  doubtFeedbackSchema,
+  doubtFollowupSchema,
+  idParamSchema,
+  submitHomeworkSchema,
+  submitMockTestSchema,
+  updatePreferencesSchema,
+  updateProfileSchema,
+} from '../validators/studentValidators.js';
+
+const router = Router();
+
+// All /api/student/* endpoints require an approved student session
+router.use(protectAuth, protectStudent);
+
+// Dashboard
+router.get('/dashboard', getStudentDashboard);
+
+// Settings & Profile
+router.patch('/profile', validate({ body: updateProfileSchema }), updateStudentProfile);
+router.post('/profile-photo', uploadLimiter, uploadProfilePhoto, uploadStudentProfilePhoto);
+router.patch(
+  '/change-password',
+  validate({ body: changeStudentPasswordSchema }),
+  changeStudentPassword
+);
+router.post('/change-request', validate({ body: createChangeRequestSchema }), createChangeRequest);
+router.get('/change-requests', listMyChangeRequests);
+router.patch('/preferences', validate({ body: updatePreferencesSchema }), updatePreferences);
+
+// Search History (YouTube Live Doubt Solve)
+router.get('/search-history', getSearchHistory);
+router.post('/search-history', validate({ body: addSearchHistorySchema }), addSearchHistory);
+
+// Notifications
+router.get('/notifications', listNotifications);
+router.patch('/notifications/read-all', markAllNotificationsRead);
+router.patch('/notifications/:id/read', validate({ params: idParamSchema }), markNotificationRead);
+
+// Doubts
+router.post(
+  '/doubts',
+  doubtSubmitLimiter,
+  uploadDoubtMedia,
+  validate({ body: createDoubtSchema }),
+  createDoubt
+);
+router.get('/doubts', listStudentDoubts);
+router.get('/doubts/:id', validate({ params: idParamSchema }), getStudentDoubtDetail);
+router.post(
+  '/doubts/:id/followup',
+  validate({ params: idParamSchema, body: doubtFollowupSchema }),
+  addDoubtFollowup
+);
+router.patch(
+  '/doubts/:id/feedback',
+  validate({ params: idParamSchema, body: doubtFeedbackSchema }),
+  submitDoubtFeedback
+);
+
+// Notices
+router.get('/notices', listStudentNotices);
+router.patch('/notices/:id/read', validate({ params: idParamSchema }), markNoticeRead);
+
+// Notes & Study Material
+router.get('/notes', listStudentNotes);
+
+// Homework
+router.get('/homework', listStudentHomework);
+router.post(
+  '/homework/:id/submit',
+  uploadLimiter,
+  uploadHomeworkFiles,
+  validate({ params: idParamSchema, body: submitHomeworkSchema }),
+  submitHomework
+);
+
+// Class Schedule
+router.get('/timetable', getStudentTimetable);
+
+// Mock Tests
+router.get('/tests', listStudentMockTests);
+router.get('/tests/attempts/:id', validate({ params: idParamSchema }), getAttemptReview);
+router.get('/tests/:id', validate({ params: idParamSchema }), getMockTestForTaking);
+router.post(
+  '/tests/:id/submit',
+  validate({ params: idParamSchema, body: submitMockTestSchema }),
+  submitMockTest
+);
+
+// Results
+router.get('/results', listStudentResults);
+
+// Attendance
+router.get('/attendance', getStudentAttendance);
+
+// Fees & Receipts
+router.get('/fees', listStudentFees);
+
+export default router;

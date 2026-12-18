@@ -7,7 +7,9 @@ import morgan from 'morgan';
 import { env } from './config/env.js';
 import { apiLimiter } from './middleware/rateLimiters.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { UPLOADS_ROOT } from './services/storageService.js';
 import authRoutes from './routes/authRoutes.js';
+import studentRoutes from './routes/studentRoutes.js';
 import teacherRoutes from './routes/teacherRoutes.js';
 
 export function createApp() {
@@ -15,7 +17,11 @@ export function createApp() {
 
   app.set('trust proxy', 1);
 
-  app.use(helmet());
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    })
+  );
   app.use(
     cors({
       origin: env.clientUrl,
@@ -36,8 +42,11 @@ export function createApp() {
     });
   });
 
+  app.use('/uploads', express.static(UPLOADS_ROOT));
+
   app.use('/api', apiLimiter);
   app.use('/api/auth', authRoutes);
+  app.use('/api/student', studentRoutes);
   app.use('/api/teacher', teacherRoutes);
 
   app.use(notFoundHandler);

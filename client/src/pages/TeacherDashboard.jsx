@@ -6,6 +6,7 @@ import { z } from 'zod';
 import toast from 'react-hot-toast';
 import {
   AlertTriangle,
+  Bell,
   Building2,
   Calendar,
   Check,
@@ -14,6 +15,7 @@ import {
   ChevronRight,
   Clock,
   Eye,
+  HelpCircle,
   KeyRound,
   LogOut,
   Mail,
@@ -45,6 +47,8 @@ import {
 } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { api, getErrorMessage } from '../services/api';
+import TeacherNoticesPanel from '../components/teacher/TeacherNoticesPanel';
+import TeacherDoubtsPanel from '../components/teacher/TeacherDoubtsPanel';
 
 const TABS = [
   { id: 'pending', label: 'Pending' },
@@ -91,6 +95,7 @@ export default function TeacherDashboard() {
   const { user, setUser, logout } = useAuth();
   const navigate = useNavigate();
 
+  const [section, setSection] = useState('students'); // 'students' | 'doubts' | 'notices'
   const [stats, setStats] = useState({ total: 0, pending: 0, approved: 0, rejected: 0 });
   const [students, setStudents] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
@@ -269,6 +274,30 @@ export default function TeacherDashboard() {
         logoTo="/teacher"
         rightActions={
           <div className="flex flex-wrap items-center gap-2.5">
+            <Button
+              variant={section === 'students' ? 'primary' : 'secondary'}
+              size="sm"
+              icon={Users}
+              onClick={() => setSection('students')}
+            >
+              Students
+            </Button>
+            <Button
+              variant={section === 'doubts' ? 'primary' : 'secondary'}
+              size="sm"
+              icon={HelpCircle}
+              onClick={() => setSection('doubts')}
+            >
+              Doubts
+            </Button>
+            <Button
+              variant={section === 'notices' ? 'primary' : 'secondary'}
+              size="sm"
+              icon={Bell}
+              onClick={() => setSection('notices')}
+            >
+              Notices
+            </Button>
             <Badge variant="indigo">Teacher Portal</Badge>
             <Button
               variant="secondary"
@@ -313,6 +342,12 @@ export default function TeacherDashboard() {
           </div>
         )}
 
+        {section === 'notices' ? (
+          <TeacherNoticesPanel />
+        ) : section === 'doubts' ? (
+          <TeacherDoubtsPanel />
+        ) : (
+          <>
         {/* Header */}
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -820,6 +855,8 @@ export default function TeacherDashboard() {
             </div>
           )}
         </GlassCard>
+          </>
+        )}
       </main>
 
       {/* STUDENT DETAILS MODAL */}

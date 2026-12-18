@@ -16,7 +16,7 @@ const MAX_OTP_ATTEMPTS = 5;
 export const sendOtp = asyncHandler(async (req, res) => {
   const { email, purpose } = req.body;
 
-  if (purpose === 'signup') {
+  if (purpose === 'signup' || purpose === 'change_email') {
     const existingStudent = await Student.findOne({ email });
     if (existingStudent) {
       throw new AppError('An account with this email already exists.', 409);
@@ -157,7 +157,7 @@ export const registerStudent = asyncHandler(async (req, res) => {
 export const loginStudent = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
 
-  const student = await Student.findOne({ email }).select('+passwordHash');
+  const student = await Student.findOne({ email }).select('+passwordHash +tokenVersion');
   if (!student) {
     throw new AppError('Invalid email or password.', 401);
   }
@@ -183,7 +183,11 @@ export const loginStudent = asyncHandler(async (req, res) => {
     });
   }
 
-  const token = signAuthToken({ id: student._id.toString(), role: 'student' });
+  const token = signAuthToken({
+    id: student._id.toString(),
+    role: 'student',
+    tokenVersion: student.tokenVersion || 0,
+  });
   res.cookie(AUTH_COOKIE_NAME, token, getCookieOptions());
 
   const safeStudent = student.toJSON();
@@ -201,7 +205,7 @@ export const loginStudent = asyncHandler(async (req, res) => {
 export const resetStudentPassword = asyncHandler(async (req, res) => {
   const { email, newPassword } = req.body;
 
-  const student = await Student.findOne({ email }).select('+passwordHash');
+  const student = await Student.findOne({ email }).select('+passwordHash +tokenVersion');
   if (!student) {
     throw new AppError('No student account found with this email.', 404);
   }

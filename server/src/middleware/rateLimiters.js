@@ -55,11 +55,37 @@ export const loginLimiter = rateLimit({
 // General API limiter
 export const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 300,
+  max: 600,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
     message: 'Too many requests from this IP. Please slow down.',
+  },
+  handler: rateLimitHandler,
+});
+
+// Doubt submission limiter: 10 per hour per student/IP
+export const doubtSubmitLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => `${req.user?._id?.toString() || req.ip}`,
+  message: {
+    message: 'You have reached the hourly limit of 10 doubt submissions. Please try again shortly.',
+  },
+  handler: rateLimitHandler,
+});
+
+// Upload limiter: 30 per hour per student/IP
+export const uploadLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => `${req.user?._id?.toString() || req.ip}`,
+  message: {
+    message: 'Too many file uploads. Please wait before uploading again.',
   },
   handler: rateLimitHandler,
 });

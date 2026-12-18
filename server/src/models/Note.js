@@ -1,0 +1,61 @@
+import mongoose from 'mongoose';
+
+const noteSchema = new mongoose.Schema(
+  {
+    title: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 160,
+    },
+    class: {
+      type: Number,
+      required: true,
+      min: 1,
+      max: 10,
+      index: true,
+    },
+    subject: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 80,
+      index: true,
+    },
+    chapter: {
+      type: String,
+      trim: true,
+      maxlength: 120,
+      default: '',
+    },
+    description: {
+      type: String,
+      trim: true,
+      maxlength: 1000,
+      default: '',
+    },
+    fileType: {
+      type: String,
+      enum: ['pdf', 'image', 'link'],
+      required: true,
+    },
+    fileUrl: {
+      type: String,
+      default: '',
+    },
+    fileName: {
+      type: String,
+      default: '',
+    },
+    externalLink: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+  },
+  { timestamps: true }
+);
+
+noteSchema.index({ class: 1, subject: 1, createdAt: -1 });
+
+export const Note = mongoose.model('Note', noteSchema);

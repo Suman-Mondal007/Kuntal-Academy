@@ -84,12 +84,32 @@ const studentSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    profilePhotoUrl: {
+      type: String,
+      default: '',
+    },
+    preferences: {
+      emailOnDoubtReply: {
+        type: Boolean,
+        default: true,
+      },
+      noticeAlerts: {
+        type: Boolean,
+        default: true,
+      },
+    },
+    tokenVersion: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
   },
   {
     timestamps: true,
     toJSON: {
       transform(_doc, ret) {
         delete ret.passwordHash;
+        delete ret.tokenVersion;
         delete ret.__v;
         return ret;
       },
