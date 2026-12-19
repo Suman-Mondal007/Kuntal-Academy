@@ -25,7 +25,7 @@ export default function Logo({ to = '/', size = 'md' }) {
           Sahitya Bhavan
         </span>
         <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-600">
-          Classes 1 – 10
+          Classes 1 – 12
         </span>
       </span>
     </Link>

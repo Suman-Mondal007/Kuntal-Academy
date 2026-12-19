@@ -9,7 +9,18 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Bell, Download, IndianRupee, Plus, Trash2, Wallet } from 'lucide-react';
+import {
+  Bell,
+  CalendarDays,
+  Download,
+  IndianRupee,
+  Plus,
+  QrCode,
+  Receipt,
+  ShieldCheck,
+  Trash2,
+  Wallet,
+} from 'lucide-react';
 import {
   Badge,
   Button,
@@ -22,11 +33,17 @@ import {
   SkeletonCard,
 } from '../../components/ui';
 import ClassFilter from '../../components/common/ClassFilter';
+import MonthlyTrackerTab from '../../components/teacher/fees/MonthlyTrackerTab';
+import VerificationsTab from '../../components/teacher/fees/VerificationsTab';
+import PaymentSettingsTab from '../../components/teacher/fees/PaymentSettingsTab';
 import { teacherApi } from '../../services/teacherApi';
 import { getErrorMessage } from '../../services/api';
 import { generateFeeReceiptPdf } from '../../utils/feeReceiptPdf';
 
 export default function TeacherFeesPage() {
+  const [activeTab, setActiveTab] = useState('tracker');
+  const [pendingProofCount, setPendingProofCount] = useState(0);
+
   const [records, setRecords] = useState([]);
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -56,12 +73,16 @@ export default function TeacherFeesPage() {
   const fetchAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [feeRes, stuRes] = await Promise.all([
+      const [feeRes, stuRes, proofsRes] = await Promise.all([
         teacherApi.listFees(),
         teacherApi.listStudents({ status: 'approved', limit: 100 }),
+        teacherApi.listPaymentProofs({ status: 'pending' }).catch(() => null),
       ]);
       setRecords(feeRes.data?.data?.records || []);
       setStudents(stuRes.data?.data?.students || []);
+      if (proofsRes?.data?.data?.pendingCount != null) {
+        setPendingProofCount(proofsRes.data.data.pendingCount);
+      }
     } catch (error) {
       toast.error(getErrorMessage(error, 'Could not load fee records.'));
     } finally {
@@ -166,23 +187,68 @@ export default function TeacherFeesPage() {
     }
   };
 
+  const TABS = [
+    { id: 'tracker', label: 'Month-wise Tracker', icon: CalendarDays },
+    { id: 'verifications', label: 'Verifications', icon: ShieldCheck, badge: pendingProofCount },
+    { id: 'settings', label: 'Payment Settings', icon: QrCode },
+    { id: 'legacy', label: 'Invoices (Legacy)', icon: Receipt },
+  ];
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-slate-800 sm:text-3xl">
+          <h1 className="font-serif text-2xl font-bold text-slate-800 dark:text-slate-100 sm:text-3xl">
             Fees &amp; Payments
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Create invoices, record Cash/UPI/Online payments, send reminders, and download PDF receipts.
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+            Track monthly fees, verify UPI payment screenshots, manage QR/UPI settings, and download receipts.
           </p>
         </div>
-        <Button icon={Plus} onClick={() => setCreateOpen(true)}>
-          Create Invoice
-        </Button>
+        {activeTab === 'legacy' && (
+          <Button icon={Plus} onClick={() => setCreateOpen(true)}>
+            Create Invoice
+          </Button>
+        )}
       </div>
 
-      {/* Monthly Collection Summary Chart */}
+      {/* Tabs */}
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {TABS.map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-2xl px-4 text-sm font-semibold transition ${
+                active
+                  ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/20'
+                  : 'border border-white/70 bg-white/60 text-slate-700 hover:bg-blue-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10'
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              <span>{tab.label}</span>
+              {tab.badge > 0 && (
+                <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[11px] font-bold text-white">
+                  {tab.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {activeTab === 'tracker' && <MonthlyTrackerTab />}
+      {activeTab === 'verifications' && (
+        <VerificationsTab onPendingCountChange={setPendingProofCount} />
+      )}
+      {activeTab === 'settings' && <PaymentSettingsTab />}
+
+      {activeTab === 'legacy' && (
+        <>
+          {/* Monthly Collection Summary Chart */}
       {monthlyChartData.length > 0 && (
         <GlassCard strong rounded="3xl" padding="p-5 sm:p-6">
           <h2 className="text-base font-bold text-slate-800 mb-3">Monthly Fee Collection (₹)</h2>
@@ -312,6 +378,8 @@ export default function TeacherFeesPage() {
           </div>
         )}
       </GlassCard>
+        </>
+      )}
 
       {/* Create Invoice Modal */}
       <Modal isOpen={createOpen} onClose={() => !saving && setCreateOpen(false)} title="Create Fee Invoice" size="lg">

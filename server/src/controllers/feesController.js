@@ -1,0 +1,738 @@
+import crypto from 'crypto';
+import { z } from 'zod';
+import { MonthlyFee } from '../models/MonthlyFee.js';
+import { Notification } from '../models/Notification.js';
+import { PaymentProof } from '../models/PaymentProof.js';
+import { PaymentSettings } from '../models/PaymentSettings.js';
+import { Student } from '../models/Student.js';
+import { sendPortalNotificationEmail } from '../services/emailService.js';
+import { storageService } from '../services/storageService.js';
+import { AppError } from '../utils/AppError.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { sendSuccess } from '../utils/apiResponse.js';
+
+export const updatePaymentSettingsSchema = z.object({
+  upiId: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || /^[a-zA-Z0-9._-]{2,64}@[a-zA-Z]{2,32}$/.test(v), {
+      message: 'Enter a valid UPI ID format (e.g., name@bank).',
+    })
+    .optional()
+    .default(''),
+  payeeName: z.string().trim().min(2).max(120).optional().default('Sahitya Bhavan'),
+  instructions: z.string().trim().max(1000).optional().default(''),
+  monthlyFeeByClass: z.record(z.string(), z.coerce.number().min(0).max(50000)).optional(),
+});
+
+export const submitProofSchema = z.object({
+  monthlyFeeIds: z.union([z.array(z.string()), z.string()]),
+  transactionId: z.string().trim().max(120).optional().default(''),
+  note: z.string().trim().max(400).optional().default(''),
+});
+
+export const approveProofSchema = z.object({
+  approvedAmount: z.coerce.number().min(1).optional(),
+  remark: z.string().trim().max(400).optional().default(''),
+});
+
+export const rejectProofSchema = z.object({
+  reason: z.string().trim().min(3, 'Please provide a rejection reason.').max(400),
+});
+
+export const bulkApproveProofsSchema = z.object({
+  ids: z.array(z.string().regex(/^[a-fA-F0-9]{24}$/)).min(1),
+});
+
+export const markMonthlyFeeSchema = z.object({
+  status: z.enum(['paid', 'unpaid', 'partial']),
+  paidAmount: z.coerce.number().min(0).optional(),
+  paymentMode: z.enum(['upi', 'cash', 'other', '']).optional().default('cash'),
+  remark: z.string().trim().max(400).optional().default(''),
+});
+
+export const generateMonthlyFeesSchema = z.object({
+  month: z.string().regex(/^\d{4}-\d{2}$/, 'Month must be YYYY-MM.').optional(),
+});
+
+export const remindMonthlyFeesSchema = z.object({
+  month: z.string().regex(/^\d{4}-\d{2}$/, 'Month must be YYYY-MM.').optional(),
+  class: z.union([z.string(), z.number()]).optional(),
+  studentIds: z.array(z.string()).optional(),
+  sendEmail: z.boolean().optional().default(false),
+});
+
+function getCurrentAcademicYear(date = new Date()) {
+  const y = date.getFullYear();
+  const m = date.getMonth(); // 0=Jan, 3=Apr
+  const startYear = m >= 3 ? y : y - 1;
+  return `${startYear}-${String(startYear + 1).slice(-2)}`;
+}
+
+function getAcademicYearMonths(academicYear) {
+  const startYear = Number((academicYear || getCurrentAcademicYear()).split('-')[0]);
+  const months = [];
+  // Apr..Dec of startYear
+  for (let m = 4; m <= 12; m++) {
+    months.push(`${startYear}-${String(m).padStart(2, '0')}`);
+  }
+  // Jan..Mar of startYear+1
+  for (let m = 1; m <= 3; m++) {
+    months.push(`${startYear + 1}-${String(m).padStart(2, '0')}`);
+  }
+  return months;
+}
+
+function getCurrentMonthKey() {
+  return new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric',
+    month: '2-digit',
+    timeZone: 'Asia/Kolkata',
+  }).format(new Date());
+}
+
+function formatMonthLabel(monthKey) {
+  const [y, m] = monthKey.split('-').map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+}
+
+function makeReceiptNo() {
+  return `SB-${new Date().getFullYear()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+}
+
+async function getOrCreateSettings() {
+  let settings = await PaymentSettings.findOne({ key: 'default' });
+  if (!settings) {
+    settings = await PaymentSettings.create({ key: 'default' });
+  }
+  return settings;
+}
+
+function getClassFeeAmount(settings, studentClass) {
+  const map = settings?.monthlyFeeByClass;
+  if (map && typeof map.get === 'function') {
+    const val = map.get(String(studentClass));
+    if (typeof val === 'number' && val >= 0) return val;
+  } else if (map && typeof map[String(studentClass)] === 'number') {
+    return map[String(studentClass)];
+  }
+  return 1000;
+}
+
+function serializeSettings(settings) {
+  const feeObj = {};
+  if (settings.monthlyFeeByClass instanceof Map) {
+    for (const [k, v] of settings.monthlyFeeByClass.entries()) {
+      feeObj[k] = v;
+    }
+  } else if (settings.monthlyFeeByClass) {
+    Object.assign(feeObj, settings.monthlyFeeByClass);
+  }
+  return {
+    upiId: settings.upiId || '',
+    payeeName: settings.payeeName || 'Sahitya Bhavan',
+    qrImage: settings.qrImage || { url: '', publicId: '' },
+    instructions: settings.instructions || '',
+    monthlyFeeByClass: feeObj,
+    updatedAt: settings.updatedAt,
+  };
+}
+
+/**
+ * Generates MonthlyFee rows for all approved students for a given month (idempotent, never duplicates).
+ */
+export async function generateMonthlyFeesForMonth(monthKey = getCurrentMonthKey()) {
+  const [y, m] = monthKey.split('-').map(Number);
+  const academicYear = m >= 4 ? `${y}-${String(y + 1).slice(-2)}` : `${y - 1}-${String(y).slice(-2)}`;
+  const dueDate = new Date(y, m - 1, 10, 23, 59, 59);
+
+  const [settings, students] = await Promise.all([
+    getOrCreateSettings(),
+    Student.find({ status: 'approved' }).select('_id class'),
+  ]);
+
+  if (students.length === 0) return { created: 0, month: monthKey };
+
+  const ops = students.map((s) => ({
+    updateOne: {
+      filter: { student: s._id, month: monthKey },
+      update: {
+        $setOnInsert: {
+          student: s._id,
+          class: s.class,
+          month: monthKey,
+          academicYear,
+          amount: getClassFeeAmount(settings, s.class),
+          status: 'unpaid',
+          paidAmount: 0,
+          dueDate,
+        },
+      },
+      upsert: true,
+    },
+  }));
+
+  const result = await MonthlyFee.bulkWrite(ops, { ordered: false });
+  return { created: result.upsertedCount || 0, month: monthKey };
+}
+
+/**
+ * Ensures a student has all 12 MonthlyFee rows (Apr–Mar) for the requested academic year.
+ */
+async function ensureStudentYearRows(student, academicYear) {
+  const months = getAcademicYearMonths(academicYear);
+  const settings = await getOrCreateSettings();
+  const amount = getClassFeeAmount(settings, student.class);
+
+  const ops = months.map((monthKey) => {
+    const [y, m] = monthKey.split('-').map(Number);
+    return {
+      updateOne: {
+        filter: { student: student._id, month: monthKey },
+        update: {
+          $setOnInsert: {
+            student: student._id,
+            class: student.class,
+            month: monthKey,
+            academicYear,
+            amount,
+            status: 'unpaid',
+            paidAmount: 0,
+            dueDate: new Date(y, m - 1, 10, 23, 59, 59),
+          },
+        },
+        upsert: true,
+      },
+    };
+  });
+
+  await MonthlyFee.bulkWrite(ops, { ordered: false });
+  return MonthlyFee.find({ student: student._id, academicYear }).sort({ month: 1 }).lean();
+}
+
+// ==========================================
+// STUDENT ENDPOINTS
+// ==========================================
+export const getStudentMonthlyFees = asyncHandler(async (req, res) => {
+  const year = /^\d{4}-\d{2}$/.test(req.query.year || '')
+    ? req.query.year
+    : getCurrentAcademicYear();
+  const currentMonth = getCurrentMonthKey();
+
+  const rows = await ensureStudentYearRows(req.user, year);
+
+  const totalAmount = rows.reduce((s, r) => s + (r.amount || 0), 0);
+  const totalPaid = rows.reduce((s, r) => s + (r.paidAmount || 0), 0);
+  const totalDue = rows
+    .filter((r) => r.month <= currentMonth && r.status !== 'paid')
+    .reduce((s, r) => s + Math.max(0, (r.amount || 0) - (r.paidAmount || 0)), 0);
+  const paidCount = rows.filter((r) => r.status === 'paid').length;
+  const nextUnpaid = rows.find((r) => r.status === 'unpaid' || r.status === 'rejected' || r.status === 'partial');
+
+  return sendSuccess(res, {
+    statusCode: 200,
+    message: 'Monthly fees loaded.',
+    data: {
+      academicYear: year,
+      currentMonth,
+      months: rows,
+      summary: {
+        totalAmount,
+        totalPaid,
+        totalDue,
+        paidCount,
+        totalMonths: rows.length,
+        nextDueDate: nextUnpaid?.dueDate || null,
+        nextDueMonth: nextUnpaid?.month || null,
+      },
+    },
+  });
+});
+
+export const getStudentPaymentInfo = asyncHandler(async (_req, res) => {
+  const settings = await getOrCreateSettings();
+  const data = serializeSettings(settings);
+  const isConfigured = Boolean(data.upiId || data.qrImage?.url);
+  return sendSuccess(res, {
+    statusCode: 200,
+    message: 'Payment info loaded.',
+    data: { ...data, isConfigured },
+  });
+});
+
+export const submitStudentPaymentProof = asyncHandler(async (req, res) => {
+  if (!req.file) {
+    throw new AppError('Please upload a payment screenshot image (JPG, PNG, or WEBP).', 400);
+  }
+
+  let feeIds = req.body.monthlyFeeIds;
+  if (typeof feeIds === 'string') {
+    try {
+      feeIds = JSON.parse(feeIds);
+    } catch {
+      feeIds = feeIds.split(',').map((s) => s.trim()).filter(Boolean);
+    }
+  }
+  if (!Array.isArray(feeIds) || feeIds.length === 0) {
+    throw new AppError('Please select at least one month to pay.', 400);
+  }
+
+  const validIds = feeIds.filter((id) => /^[a-fA-F0-9]{24}$/.test(String(id)));
+  if (validIds.length === 0) {
+    throw new AppError('Invalid month selection.', 400);
+  }
+
+  // Verify ownership and eligible status; server recomputes total amount
+  const targetFees = await MonthlyFee.find({
+    _id: { $in: validIds },
+    student: req.user._id,
+  });
+
+  if (targetFees.length !== validIds.length) {
+    throw new AppError('One or more selected fee months were not found.', 404);
+  }
+
+  const ineligible = targetFees.find(
+    (f) => f.status === 'paid' || f.status === 'pending_verification'
+  );
+  if (ineligible) {
+    throw new AppError(
+      `Month ${formatMonthLabel(ineligible.month)} is already ${
+        ineligible.status === 'paid' ? 'paid' : 'pending verification'
+      }.`,
+      409
+    );
+  }
+
+  const computedAmount = targetFees.reduce(
+    (sum, f) => sum + Math.max(0, (f.amount || 0) - (f.paidAmount || 0)),
+    0
+  );
+  if (computedAmount <= 0) {
+    throw new AppError('Selected months have no balance due.', 400);
+  }
+
+  // Upload screenshot to Cloudinary (or fallback)
+  const saved = await storageService.upload(req.file, 'misc');
+
+  const proof = await PaymentProof.create({
+    student: req.user._id,
+    class: req.user.class,
+    monthlyFeeIds: targetFees.map((f) => f._id),
+    months: targetFees.map((f) => f.month).sort(),
+    amount: computedAmount,
+    transactionId: req.body.transactionId || '',
+    screenshot: {
+      url: saved.url,
+      publicId: saved.publicId,
+      resourceType: saved.resourceType || 'image',
+      bytes: saved.bytes || saved.size || 0,
+    },
+    note: req.body.note || '',
+    status: 'pending',
+  });
+
+  // Atomically mark selected months as pending_verification
+  await MonthlyFee.updateMany(
+    { _id: { $in: targetFees.map((f) => f._id) }, student: req.user._id },
+    { $set: { status: 'pending_verification', rejectReason: '' } }
+  );
+
+  return sendSuccess(res, {
+    statusCode: 201,
+    message: 'Payment proof sent to teacher for verification.',
+    data: { proof },
+  });
+});
+
+export const listStudentPaymentProofs = asyncHandler(async (req, res) => {
+  const proofs = await PaymentProof.find({ student: req.user._id }).sort({ createdAt: -1 });
+  return sendSuccess(res, {
+    statusCode: 200,
+    message: 'Payment history loaded.',
+    data: { proofs },
+  });
+});
+
+export const getStudentFeeReceipt = asyncHandler(async (req, res) => {
+  const fee = await MonthlyFee.findOne({ _id: req.params.id, student: req.user._id });
+  if (!fee) throw new AppError('Fee record not found.', 404);
+  if (fee.status !== 'paid' && fee.status !== 'partial') {
+    throw new AppError('Receipt is available only for paid months.', 400);
+  }
+  return sendSuccess(res, {
+    statusCode: 200,
+    message: 'Receipt data loaded.',
+    data: {
+      fee,
+      student: { name: req.user.name, class: req.user.class },
+    },
+  });
+});
+
+// ==========================================
+// TEACHER ENDPOINTS
+// ==========================================
+export const getTeacherPaymentSettings = asyncHandler(async (_req, res) => {
+  const settings = await getOrCreateSettings();
+  return sendSuccess(res, {
+    statusCode: 200,
+    message: 'Payment settings loaded.',
+    data: serializeSettings(settings),
+  });
+});
+
+export const updateTeacherPaymentSettings = asyncHandler(async (req, res) => {
+  const settings = await getOrCreateSettings();
+
+  if (req.body.upiId !== undefined) settings.upiId = req.body.upiId;
+  if (req.body.payeeName !== undefined) settings.payeeName = req.body.payeeName;
+  if (req.body.instructions !== undefined) settings.instructions = req.body.instructions;
+  if (req.body.monthlyFeeByClass && typeof req.body.monthlyFeeByClass === 'object') {
+    for (const [cls, amt] of Object.entries(req.body.monthlyFeeByClass)) {
+      if (Number(cls) >= 1 && Number(cls) <= 12 && Number(amt) >= 0) {
+        settings.monthlyFeeByClass.set(String(cls), Number(amt));
+      }
+    }
+  }
+
+  if (req.file) {
+    const oldPublicId = settings.qrImage?.publicId || '';
+    const saved = await storageService.upload(req.file, 'misc');
+    settings.qrImage = { url: saved.url, publicId: saved.publicId };
+    if (oldPublicId) {
+      void storageService.delete(oldPublicId, 'image');
+    }
+  }
+
+  await settings.save();
+
+  return sendSuccess(res, {
+    statusCode: 200,
+    message: 'Payment settings saved.',
+    data: serializeSettings(settings),
+  });
+});
+
+export const listTeacherPaymentProofs = asyncHandler(async (req, res) => {
+  const { status = 'pending' } = req.query;
+  const filter = {};
+  if (status && status !== 'all') {
+    filter.status = status;
+  }
+
+  const [proofs, pendingCount] = await Promise.all([
+    PaymentProof.find(filter)
+      .sort({ createdAt: -1 })
+      .populate('student', 'name class email mobile photo profilePhotoUrl'),
+    PaymentProof.countDocuments({ status: 'pending' }),
+  ]);
+
+  return sendSuccess(res, {
+    statusCode: 200,
+    message: 'Payment proofs loaded.',
+    data: { proofs, pendingCount },
+  });
+});
+
+async function approveSingleProofAtomic(proofId, { approvedAmount, remark = '' } = {}) {
+  // Atomic status transition ensures a proof cannot be approved twice
+  const proof = await PaymentProof.findOneAndUpdate(
+    { _id: proofId, status: 'pending' },
+    { $set: { status: 'approved', reviewedAt: new Date() } },
+    { new: true }
+  ).populate('student', 'name email class');
+
+  if (!proof) {
+    throw new AppError('Payment proof not found or already reviewed.', 409);
+  }
+
+  const receiptNo = makeReceiptNo();
+  const finalAmount =
+    typeof approvedAmount === 'number' && approvedAmount > 0 ? approvedAmount : proof.amount;
+  const isPartial = finalAmount < proof.amount;
+
+  proof.approvedAmount = finalAmount;
+  proof.receiptNo = receiptNo;
+  await proof.save();
+
+  const fees = await MonthlyFee.find({ _id: { $in: proof.monthlyFeeIds } }).sort({ month: 1 });
+  let remainingPool = finalAmount;
+
+  for (const fee of fees) {
+    const dueForMonth = Math.max(0, (fee.amount || 0) - (fee.paidAmount || 0));
+    const applied = Math.min(remainingPool, dueForMonth);
+    remainingPool = Math.max(0, remainingPool - applied);
+    const nextPaid = (fee.paidAmount || 0) + applied;
+    const settled = nextPaid >= fee.amount;
+
+    fee.paidAmount = nextPaid;
+    fee.status = settled ? 'paid' : nextPaid > 0 ? 'partial' : 'unpaid';
+    fee.paidOn = new Date();
+    fee.paymentMode = 'upi';
+    fee.receiptNo = receiptNo;
+    fee.markedBy = 'proof_approval';
+    fee.remark = remark || (isPartial ? `Partial payment approved (₹${finalAmount})` : '');
+    fee.rejectReason = '';
+    await fee.save();
+  }
+
+  const monthLabels = proof.months.map(formatMonthLabel).join(', ');
+  if (proof.student?._id) {
+    await Notification.create({
+      recipientStudent: proof.student._id,
+      type: 'fee',
+      title: `Fees for ${monthLabels} ${isPartial ? 'partially approved' : 'marked paid'}`,
+      message: `Receipt ${receiptNo} · ₹${finalAmount} verified by teacher.`,
+      link: '/student/fees',
+    });
+  }
+
+  return proof;
+}
+
+export const approveTeacherPaymentProof = asyncHandler(async (req, res) => {
+  const proof = await approveSingleProofAtomic(req.params.id, {
+    approvedAmount: req.body.approvedAmount,
+    remark: req.body.remark,
+  });
+
+  return sendSuccess(res, {
+    statusCode: 200,
+    message: `Payment approved (Receipt ${proof.receiptNo}).`,
+    data: { proof },
+  });
+});
+
+export const bulkApproveTeacherPaymentProofs = asyncHandler(async (req, res) => {
+  let approvedCount = 0;
+  for (const id of req.body.ids) {
+    try {
+      await approveSingleProofAtomic(id);
+      approvedCount += 1;
+    } catch {
+      // Skip already reviewed proofs gracefully
+    }
+  }
+  return sendSuccess(res, {
+    statusCode: 200,
+    message: `${approvedCount} payment proof(s) approved.`,
+    data: { approvedCount },
+  });
+});
+
+export const rejectTeacherPaymentProof = asyncHandler(async (req, res) => {
+  const { reason } = req.body;
+  const proof = await PaymentProof.findOneAndUpdate(
+    { _id: req.params.id, status: 'pending' },
+    { $set: { status: 'rejected', rejectReason: reason, reviewedAt: new Date() } },
+    { new: true }
+  ).populate('student', 'name email');
+
+  if (!proof) {
+    throw new AppError('Payment proof not found or already reviewed.', 409);
+  }
+
+  await MonthlyFee.updateMany(
+    { _id: { $in: proof.monthlyFeeIds }, status: 'pending_verification' },
+    { $set: { status: 'rejected', rejectReason: reason } }
+  );
+
+  const monthLabels = proof.months.map(formatMonthLabel).join(', ');
+  if (proof.student?._id) {
+    await Notification.create({
+      recipientStudent: proof.student._id,
+      type: 'fee',
+      title: `Payment proof rejected (${monthLabels})`,
+      message: `Reason: ${reason}. Please submit a valid payment proof.`,
+      link: '/student/fees',
+    });
+  }
+
+  return sendSuccess(res, {
+    statusCode: 200,
+    message: 'Payment proof rejected and student notified.',
+    data: { proof },
+  });
+});
+
+export const getTeacherMonthlyFees = asyncHandler(async (req, res) => {
+  const month = /^\d{4}-\d{2}$/.test(req.query.month || '')
+    ? req.query.month
+    : getCurrentMonthKey();
+  const classFilter = req.query.class || 'all';
+  const statusFilter = req.query.status || 'all';
+
+  const filter = { month };
+  if (classFilter !== 'all' && /^\d+$/.test(String(classFilter))) {
+    filter.class = Number(classFilter);
+  }
+  if (statusFilter !== 'all') {
+    filter.status = statusFilter;
+  }
+
+  const rows = await MonthlyFee.find(filter)
+    .sort({ class: 1, createdAt: 1 })
+    .populate('student', 'name class email mobile photo profilePhotoUrl');
+
+  const collected = rows.reduce((s, r) => s + (r.paidAmount || 0), 0);
+  const pendingAmount = rows.reduce(
+    (s, r) => s + Math.max(0, (r.amount || 0) - (r.paidAmount || 0)),
+    0
+  );
+  const unpaidCount = rows.filter((r) => r.status === 'unpaid' || r.status === 'rejected').length;
+  const paidCount = rows.filter((r) => r.status === 'paid').length;
+  const pendingVerifCount = rows.filter((r) => r.status === 'pending_verification').length;
+
+  return sendSuccess(res, {
+    statusCode: 200,
+    message: 'Monthly fee tracker loaded.',
+    data: {
+      month,
+      rows,
+      totals: { collected, pendingAmount, unpaidCount, paidCount, pendingVerifCount },
+    },
+  });
+});
+
+export const updateTeacherMonthlyFeeStatus = asyncHandler(async (req, res) => {
+  const fee = await MonthlyFee.findById(req.params.id).populate('student', 'name');
+  if (!fee) throw new AppError('Monthly fee record not found.', 404);
+
+  const { status, paidAmount, paymentMode, remark } = req.body;
+
+  if (status === 'paid') {
+    fee.status = 'paid';
+    fee.paidAmount = fee.amount;
+    fee.paidOn = new Date();
+    fee.paymentMode = paymentMode || 'cash';
+    fee.receiptNo = fee.receiptNo || makeReceiptNo();
+    fee.markedBy = 'teacher';
+    fee.rejectReason = '';
+  } else if (status === 'partial') {
+    const amt = typeof paidAmount === 'number' ? paidAmount : Math.round(fee.amount / 2);
+    fee.status = amt >= fee.amount ? 'paid' : 'partial';
+    fee.paidAmount = Math.min(fee.amount, Math.max(0, amt));
+    fee.paidOn = new Date();
+    fee.paymentMode = paymentMode || 'cash';
+    fee.receiptNo = fee.receiptNo || makeReceiptNo();
+    fee.markedBy = 'teacher';
+  } else {
+    fee.status = 'unpaid';
+    fee.paidAmount = 0;
+    fee.paidOn = null;
+    fee.paymentMode = '';
+    fee.receiptNo = '';
+    fee.markedBy = 'teacher';
+  }
+
+  fee.remark = remark || '';
+  await fee.save();
+
+  if (fee.student?._id && status === 'paid') {
+    await Notification.create({
+      recipientStudent: fee.student._id,
+      type: 'fee',
+      title: `Fees for ${formatMonthLabel(fee.month)} marked paid`,
+      message: `Receipt ${fee.receiptNo} · Marked paid via ${fee.paymentMode.toUpperCase()}.`,
+      link: '/student/fees',
+    });
+  }
+
+  return sendSuccess(res, {
+    statusCode: 200,
+    message: `Fee status updated to ${fee.status}.`,
+    data: { fee },
+  });
+});
+
+export const triggerGenerateMonthlyFees = asyncHandler(async (req, res) => {
+  const month = req.body.month || getCurrentMonthKey();
+  const result = await generateMonthlyFeesForMonth(month);
+  return sendSuccess(res, {
+    statusCode: 200,
+    message: `Generated ${result.created} new fee row(s) for ${formatMonthLabel(month)}.`,
+    data: result,
+  });
+});
+
+export const sendMonthlyFeeReminders = asyncHandler(async (req, res) => {
+  const month = req.body.month || getCurrentMonthKey();
+  const filter = { month, status: { $in: ['unpaid', 'partial', 'rejected'] } };
+  if (req.body.class && req.body.class !== 'all') {
+    filter.class = Number(req.body.class);
+  }
+  if (Array.isArray(req.body.studentIds) && req.body.studentIds.length > 0) {
+    filter.student = { $in: req.body.studentIds };
+  }
+
+  const rows = await MonthlyFee.find(filter).populate('student', 'name email');
+  if (rows.length > 0) {
+    await Notification.insertMany(
+      rows.map((r) => ({
+        recipientStudent: r.student._id,
+        type: 'fee',
+        title: `Fee Reminder: ${formatMonthLabel(month)}`,
+        message: `Pending fee of ₹${Math.max(0, r.amount - r.paidAmount)} is due. Pay via UPI/QR.`,
+        link: '/student/fees',
+      }))
+    );
+
+    if (req.body.sendEmail) {
+      for (const r of rows) {
+        if (r.student?.email) {
+          void sendPortalNotificationEmail({
+            to: r.student.email,
+            studentName: r.student.name,
+            subject: `Sahitya Bhavan — Fee Reminder (${formatMonthLabel(month)})`,
+            heading: `Fee Reminder for ${formatMonthLabel(month)}`,
+            body: `Your monthly fee of <strong>₹${Math.max(0, r.amount - r.paidAmount)}</strong> is pending. Please upload your payment screenshot in the Student Portal.`,
+            ctaPath: '/student/fees',
+            ctaLabel: 'Pay Fees Now',
+          });
+        }
+      }
+    }
+  }
+
+  return sendSuccess(res, {
+    statusCode: 200,
+    message: `Reminder sent to ${rows.length} student(s).`,
+    data: { count: rows.length },
+  });
+});
+
+export const exportTeacherMonthlyFeesCsv = asyncHandler(async (req, res) => {
+  const month = /^\d{4}-\d{2}$/.test(req.query.month || '')
+    ? req.query.month
+    : getCurrentMonthKey();
+  const filter = { month };
+  if (req.query.class && req.query.class !== 'all') {
+    filter.class = Number(req.query.class);
+  }
+
+  const rows = await MonthlyFee.find(filter)
+    .sort({ class: 1 })
+    .populate('student', 'name mobile fatherName');
+
+  const headers = ['Student', 'Class', 'Father', 'Mobile', 'Month', 'Amount', 'Paid', 'Status', 'Mode', 'Receipt'];
+  const csvRows = rows.map((r) => [
+    r.student?.name || '',
+    `Class ${r.class}`,
+    r.student?.fatherName || '',
+    r.student?.mobile || '',
+    r.month,
+    r.amount,
+    r.paidAmount,
+    r.status,
+    r.paymentMode || '',
+    r.receiptNo || '',
+  ]);
+  const csv = [headers, ...csvRows]
+    .map((line) => line.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+    .join('\n');
+
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="Fees_${month}.csv"`);
+  return res.status(200).send(csv);
+});

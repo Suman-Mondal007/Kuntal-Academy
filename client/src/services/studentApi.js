@@ -47,4 +47,13 @@ export const studentApi = {
   listResults: () => api.get('/student/results'),
   getAttendance: (params) => api.get('/student/attendance', { params }),
   listFees: () => api.get('/student/fees'),
+  getMonthlyFees: (params) => api.get('/student/fees/monthly', { params }),
+  getPaymentInfo: () => api.get('/student/fees/payment-info'),
+  submitPaymentProof: (formData, config) =>
+    api.post('/student/fees/proof', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      ...config,
+    }),
+  listPaymentProofs: () => api.get('/student/fees/proofs'),
+  getFeeReceipt: (id) => api.get(`/student/fees/receipt/${id}`),
 };

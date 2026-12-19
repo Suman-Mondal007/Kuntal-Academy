@@ -6,6 +6,7 @@ import { FeeRecord } from '../models/FeeRecord.js';
 import { Homework } from '../models/Homework.js';
 import { HomeworkSubmission } from '../models/HomeworkSubmission.js';
 import { MockTest } from '../models/MockTest.js';
+import { MonthlyFee } from '../models/MonthlyFee.js';
 import { Notice } from '../models/Notice.js';
 import { Notification } from '../models/Notification.js';
 import { Otp } from '../models/Otp.js';
@@ -39,6 +40,7 @@ export const getStudentDashboard = asyncHandler(async (req, res) => {
     publishedTests,
     testAttempts,
     feeRecords,
+    monthlyFees,
     latestNoticesRaw,
     timetable,
     recentDoubtReplies,
@@ -52,6 +54,7 @@ export const getStudentDashboard = asyncHandler(async (req, res) => {
       .select('title subject durationMinutes totalMarks questions createdAt'),
     TestAttempt.find({ student: studentId }).select('test'),
     FeeRecord.find({ student: studentId }).select('amountDue amountPaid status dueDate'),
+    MonthlyFee.find({ student: studentId }).select('month amount paidAmount status'),
     Notice.find({
       $or: [{ targetClasses: { $size: 0 } }, { targetClasses: studentClass }],
     })
@@ -84,11 +87,23 @@ export const getStudentDashboard = asyncHandler(async (req, res) => {
   const nextTest =
     publishedTests.find((t) => !attemptedTestIds.has(t._id.toString())) || publishedTests[0] || null;
 
-  // Fees due
-  const totalFeesDue = feeRecords.reduce(
+  // Fees due (prefer real MonthlyFee data up to current month, fallback to legacy FeeRecord)
+  const currentMonthKey = new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric',
+    month: '2-digit',
+    timeZone: 'Asia/Kolkata',
+  }).format(new Date());
+  const monthlyFeesDue = monthlyFees.reduce((sum, mf) => {
+    if (mf.month <= currentMonthKey && mf.status !== 'paid') {
+      return sum + Math.max(0, (mf.amount || 0) - (mf.paidAmount || 0));
+    }
+    return sum;
+  }, 0);
+  const legacyFeesDue = feeRecords.reduce(
     (sum, rec) => sum + Math.max(0, (rec.amountDue || 0) - (rec.amountPaid || 0)),
     0
   );
+  const totalFeesDue = monthlyFees.length > 0 ? monthlyFeesDue : legacyFeesDue;
 
   // Latest notices with unread state
   const latestNotices = latestNoticesRaw.map((n) => ({

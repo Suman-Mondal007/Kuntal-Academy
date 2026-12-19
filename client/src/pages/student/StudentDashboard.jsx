@@ -257,10 +257,20 @@ export default function StudentDashboard() {
     },
     {
       label: 'Fees Due',
-      value: stats?.feesDue ?? '—',
-      subtitle: stats?.feesSubtitle || 'Billing coming soon',
+      value:
+        typeof stats?.totalFeesDue === 'number'
+          ? stats.totalFeesDue > 0
+            ? `₹${stats.totalFeesDue.toLocaleString('en-IN')}`
+            : 'All clear'
+          : stats?.feesDue ?? '—',
+      subtitle:
+        typeof stats?.totalFeesDue === 'number'
+          ? stats.totalFeesDue > 0
+            ? 'Pending monthly fees'
+            : 'No dues pending'
+          : stats?.feesSubtitle || 'View monthly fees',
       icon: Wallet,
-      tone: 'blue',
+      tone: typeof stats?.totalFeesDue === 'number' && stats.totalFeesDue > 0 ? 'amber' : 'emerald',
     },
   ];
 

@@ -82,12 +82,30 @@ export const teacherApi = {
   getTimetable: (cls) => api.get('/teacher/timetable', { params: { class: cls } }),
   saveTimetable: (payload) => api.put('/teacher/timetable', payload),
 
-  // Fees & Payments
+  // Fees & Payments (Legacy + Monthly UPI/QR Upgrade)
   listFees: () => api.get('/teacher/fees'),
   createFeeRecord: (payload) => api.post('/teacher/fees', payload),
   recordFeePayment: (id, payload) => api.post(`/teacher/fees/${id}/payments`, payload),
   sendFeeReminder: (id) => api.post(`/teacher/fees/${id}/remind`),
   deleteFeeRecord: (id) => api.delete(`/teacher/fees/${id}`),
+  getPaymentSettings: () => api.get('/teacher/fees/payment-settings'),
+  updatePaymentSettings: (formData) =>
+    api.put('/teacher/fees/payment-settings', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }),
+  listPaymentProofs: (params) => api.get('/teacher/fees/proofs', { params }),
+  approvePaymentProof: (id, payload) => api.patch(`/teacher/fees/proofs/${id}/approve`, payload),
+  bulkApprovePaymentProofs: (ids) => api.patch('/teacher/fees/proofs/bulk-approve', { ids }),
+  rejectPaymentProof: (id, payload) => api.patch(`/teacher/fees/proofs/${id}/reject`, payload),
+  getTeacherMonthlyFees: (params) => api.get('/teacher/fees/monthly', { params }),
+  updateMonthlyFeeStatus: (id, payload) => api.patch(`/teacher/fees/monthly/${id}`, payload),
+  generateMonthlyFees: (payload) => api.post('/teacher/fees/generate', payload),
+  sendMonthlyFeeReminders: (payload) => api.post('/teacher/fees/remind', payload),
+  exportMonthlyFeesCsvUrl: (params) => {
+    const base = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+    const qs = new URLSearchParams(params || {}).toString();
+    return `${base}/teacher/fees/export${qs ? `?${qs}` : ''}`;
+  },
 
   // Profile Change Requests
   listChangeRequests: () => api.get('/teacher/change-requests'),

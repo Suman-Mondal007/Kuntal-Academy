@@ -50,7 +50,7 @@ function buildOtpHtml({ otp, purpose }) {
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background-color:#FFFFFF;border-radius:20px;border:1px solid #DBEAFE;box-shadow:0 12px 32px rgba(37,99,235,0.08);overflow:hidden;">
           <tr>
             <td style="background:linear-gradient(135deg,#3B82F6 0%,#2563EB 60%,#4F46E5 100%);padding:28px 32px;text-align:center;">
-              <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#DBEAFE;">Classes 1 to 10 Coaching</p>
+              <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#DBEAFE;">Classes 1 to 12 Coaching</p>
               <h1 style="margin:8px 0 0;font-size:26px;font-weight:700;color:#FFFFFF;font-family:Georgia,serif;">Sahitya Bhavan</h1>
             </td>
           </tr>
@@ -72,7 +72,7 @@ function buildOtpHtml({ otp, purpose }) {
           </tr>
           <tr>
             <td style="background-color:#F8FAFC;border-top:1px solid #E2E8F0;padding:18px 32px;text-align:center;">
-              <p style="margin:0;font-size:12px;color:#94A3B8;">&copy; ${new Date().getFullYear()} Sahitya Bhavan &middot; Concept-Based Learning for Classes 1–10</p>
+              <p style="margin:0;font-size:12px;color:#94A3B8;">&copy; ${new Date().getFullYear()} Sahitya Bhavan &middot; Concept-Based Learning for Classes 1–12</p>
             </td>
           </tr>
         </table>

@@ -32,11 +32,24 @@ import {
   updateStudentProfile,
   uploadStudentProfilePhoto,
 } from '../../controllers/student/index.js';
+import {
+  getStudentFeeReceipt,
+  getStudentMonthlyFees,
+  getStudentPaymentInfo,
+  listStudentPaymentProofs,
+  submitProofSchema,
+  submitStudentPaymentProof,
+} from '../../controllers/feesController.js';
 import { protectAuth, protectStudent } from '../../middleware/auth.js';
-import { doubtSubmitLimiter, uploadLimiter } from '../../middleware/rateLimiters.js';
+import {
+  doubtSubmitLimiter,
+  feeProofLimiter,
+  uploadLimiter,
+} from '../../middleware/rateLimiters.js';
 import {
   uploadDoubtMedia,
   uploadHomeworkFiles,
+  uploadPaymentScreenshot,
   uploadProfilePhoto,
 } from '../../middleware/upload.js';
 import { validate } from '../../middleware/validate.js';
@@ -143,7 +156,18 @@ router.get('/results', listStudentResults);
 // Attendance
 router.get('/attendance', getStudentAttendance);
 
-// Fees & Receipts
+// Fees & Receipts (Legacy + Monthly UPI/QR Upgrade)
 router.get('/fees', listStudentFees);
+router.get('/fees/monthly', getStudentMonthlyFees);
+router.get('/fees/payment-info', getStudentPaymentInfo);
+router.post(
+  '/fees/proof',
+  feeProofLimiter,
+  uploadPaymentScreenshot,
+  validate({ body: submitProofSchema }),
+  submitStudentPaymentProof
+);
+router.get('/fees/proofs', listStudentPaymentProofs);
+router.get('/fees/receipt/:id', validate({ params: idParamSchema }), getStudentFeeReceipt);
 
 export default router;

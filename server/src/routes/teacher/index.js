@@ -53,9 +53,29 @@ import {
   updateTeacherSyllabus,
   upsertTeacherTimetable,
 } from '../../controllers/teacher/index.js';
+import {
+  approveProofSchema,
+  approveTeacherPaymentProof,
+  bulkApproveProofsSchema,
+  bulkApproveTeacherPaymentProofs,
+  exportTeacherMonthlyFeesCsv,
+  generateMonthlyFeesSchema,
+  getTeacherMonthlyFees,
+  getTeacherPaymentSettings,
+  listTeacherPaymentProofs,
+  markMonthlyFeeSchema,
+  rejectProofSchema,
+  rejectTeacherPaymentProof,
+  remindMonthlyFeesSchema,
+  sendMonthlyFeeReminders,
+  triggerGenerateMonthlyFees,
+  updatePaymentSettingsSchema,
+  updateTeacherMonthlyFeeStatus,
+  updateTeacherPaymentSettings,
+} from '../../controllers/feesController.js';
 import { protectAuth, protectTeacher } from '../../middleware/auth.js';
 import { uploadLimiter } from '../../middleware/rateLimiters.js';
-import { uploadDoubtMedia, uploadStudyMaterial } from '../../middleware/upload.js';
+import { uploadDoubtMedia, uploadQrImage, uploadStudyMaterial } from '../../middleware/upload.js';
 import { validate } from '../../middleware/validate.js';
 import {
   bulkActionSchema,
@@ -220,9 +240,50 @@ router.delete('/homework/:id', validate({ params: studentIdParamSchema }), delet
 router.get('/timetable', getTeacherTimetable);
 router.put('/timetable', validate({ body: upsertTimetableSchema }), upsertTeacherTimetable);
 
-// Fees & Payments
+// Fees & Payments (place static sub-routes before /fees/:id)
 router.get('/fees', listTeacherFees);
 router.post('/fees', validate({ body: createFeeRecordSchema }), createTeacherFeeRecord);
+router.get('/fees/payment-settings', getTeacherPaymentSettings);
+router.put(
+  '/fees/payment-settings',
+  uploadLimiter,
+  uploadQrImage,
+  validate({ body: updatePaymentSettingsSchema }),
+  updateTeacherPaymentSettings
+);
+router.get('/fees/proofs', listTeacherPaymentProofs);
+router.patch(
+  '/fees/proofs/bulk-approve',
+  validate({ body: bulkApproveProofsSchema }),
+  bulkApproveTeacherPaymentProofs
+);
+router.patch(
+  '/fees/proofs/:id/approve',
+  validate({ params: studentIdParamSchema, body: approveProofSchema }),
+  approveTeacherPaymentProof
+);
+router.patch(
+  '/fees/proofs/:id/reject',
+  validate({ params: studentIdParamSchema, body: rejectProofSchema }),
+  rejectTeacherPaymentProof
+);
+router.get('/fees/monthly', getTeacherMonthlyFees);
+router.patch(
+  '/fees/monthly/:id',
+  validate({ params: studentIdParamSchema, body: markMonthlyFeeSchema }),
+  updateTeacherMonthlyFeeStatus
+);
+router.post(
+  '/fees/generate',
+  validate({ body: generateMonthlyFeesSchema }),
+  triggerGenerateMonthlyFees
+);
+router.post(
+  '/fees/remind',
+  validate({ body: remindMonthlyFeesSchema }),
+  sendMonthlyFeeReminders
+);
+router.get('/fees/export', exportTeacherMonthlyFeesCsv);
 router.post(
   '/fees/:id/payments',
   validate({ params: studentIdParamSchema, body: recordFeePaymentSchema }),

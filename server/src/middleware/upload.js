@@ -71,3 +71,13 @@ export const uploadHomeworkFiles = createUploadMiddleware({
   allowedMimes: DOC_MIMES,
   maxFileSize: 8 * 1024 * 1024,
 }).array('files', 4);
+
+export const uploadPaymentScreenshot = createUploadMiddleware({
+  allowedMimes: IMAGE_MIMES,
+  maxFileSize: 5 * 1024 * 1024,
+}).single('screenshot');
+
+export const uploadQrImage = createUploadMiddleware({
+  allowedMimes: IMAGE_MIMES,
+  maxFileSize: 5 * 1024 * 1024,
+}).single('qr');

@@ -101,3 +101,16 @@ export const signupPhotoLimiter = rateLimit({
   },
   handler: rateLimitHandler,
 });
+
+// Fee proof submission limiter: 5 per hour per student
+export const feeProofLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => `${req.user?._id?.toString() || req.ip}`,
+  message: {
+    message: 'Too many payment proof submissions. Please wait an hour and try again.',
+  },
+  handler: rateLimitHandler,
+});
