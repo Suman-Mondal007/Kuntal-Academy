@@ -47,6 +47,13 @@ const noteSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    file: {
+      url: { type: String, default: '' },
+      publicId: { type: String, default: '' },
+      resourceType: { type: String, default: 'raw' },
+      bytes: { type: Number, default: 0 },
+      name: { type: String, default: '' },
+    },
     externalLink: {
       type: String,
       trim: true,

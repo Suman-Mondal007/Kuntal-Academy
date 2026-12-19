@@ -370,7 +370,7 @@ export default function TeacherStudentsPage() {
                   <tr key={s._id} className="hover:bg-blue-50/40">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        <Avatar name={s.name} size="sm" />
+                        <Avatar name={s.name} src={s.photo?.url || s.profilePhotoUrl || undefined} size="sm" />
                         <div className="min-w-0">
                           <p className="font-bold text-slate-800 truncate">{s.name}</p>
                           <p className="text-xs text-slate-500 truncate">{s.schoolName}</p>
@@ -459,7 +459,7 @@ export default function TeacherStudentsPage() {
               <GlassCard key={s._id} padding="p-4" className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3 min-w-0">
-                    <Avatar name={s.name} size="md" />
+                    <Avatar name={s.name} src={s.photo?.url || s.profilePhotoUrl || undefined} size="md" />
                     <div className="min-w-0">
                       <p className="font-bold text-slate-800 truncate">{s.name}</p>
                       <p className="text-xs font-semibold text-blue-600">

@@ -6,11 +6,9 @@ import {
   ChevronRight,
   ExternalLink,
   HelpCircle,
-  ImagePlus,
   Link2,
   Search,
   Send,
-  X,
 } from 'lucide-react';
 import {
   Avatar,
@@ -25,7 +23,9 @@ import {
   Textarea,
 } from '../ui';
 import AudioRecorder from '../student/AudioRecorder';
-import { api, getErrorMessage, resolveAssetUrl } from '../../services/api';
+import { api, getErrorMessage } from '../../services/api';
+import { getMediaUrl, optimizedUrl } from '../../utils/cloudinaryUrl';
+import ImagePicker from '../common/ImagePicker';
 
 const STATUS_TABS = [
   { id: 'pending', label: 'Pending' },
@@ -164,39 +164,6 @@ export default function TeacherDoubtsPanel() {
     } finally {
       setLoadingDetail(false);
     }
-  };
-
-  const handlePickReplyImages = (e) => {
-    const files = Array.from(e.target.files || []);
-    e.target.value = '';
-    const remaining = 3 - replyImages.length;
-    if (remaining <= 0) {
-      toast.error('Maximum 3 images per reply.');
-      return;
-    }
-
-    const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-    const accepted = [];
-    for (const file of files.slice(0, remaining)) {
-      if (!allowed.includes(file.type)) {
-        toast.error(`${file.name}: Only JPG, PNG, or WEBP allowed.`);
-        continue;
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error(`${file.name}: Max size is 5MB.`);
-        continue;
-      }
-      accepted.push({ file, previewUrl: URL.createObjectURL(file) });
-    }
-    setReplyImages((prev) => [...prev, ...accepted]);
-  };
-
-  const handleRemoveReplyImage = (idx) => {
-    setReplyImages((prev) => {
-      const target = prev[idx];
-      if (target) URL.revokeObjectURL(target.previewUrl);
-      return prev.filter((_, i) => i !== idx);
-    });
   };
 
   const handleSendReply = async (markSolved) => {
@@ -363,7 +330,7 @@ export default function TeacherDoubtsPanel() {
                         )}
                         <Avatar
                           name={doubt.student?.name || 'Student'}
-                          src={doubt.student?.profilePhotoUrl || undefined}
+                          src={doubt.student?.photo?.url || doubt.student?.profilePhotoUrl || undefined}
                           size="sm"
                         />
                         <div className="min-w-0">
@@ -511,28 +478,32 @@ export default function TeacherDoubtsPanel() {
 
                         {msg.images?.length > 0 && (
                           <div className="grid grid-cols-2 gap-2 pt-1">
-                            {msg.images.map((url) => (
-                              <button
-                                key={url}
-                                type="button"
-                                onClick={() => setLightboxUrl(resolveAssetUrl(url))}
-                                className="overflow-hidden rounded-xl bg-white"
-                              >
-                                <img
-                                  src={resolveAssetUrl(url)}
-                                  alt="Attachment"
-                                  loading="lazy"
-                                  className="h-28 w-full object-cover"
-                                />
-                              </button>
-                            ))}
+                            {msg.images.map((item, i) => {
+                              const thumb = optimizedUrl(item, { w: 400 });
+                              const full = optimizedUrl(item, { w: 1200 });
+                              return (
+                                <button
+                                  key={full || i}
+                                  type="button"
+                                  onClick={() => setLightboxUrl(full)}
+                                  className="overflow-hidden rounded-xl bg-white"
+                                >
+                                  <img
+                                    src={thumb}
+                                    alt="Attachment"
+                                    loading="lazy"
+                                    className="h-28 w-full object-cover"
+                                  />
+                                </button>
+                              );
+                            })}
                           </div>
                         )}
 
-                        {msg.audioUrl && (
+                        {(msg.audio?.url || msg.audioUrl) && (
                           <audio
                             controls
-                            src={resolveAssetUrl(msg.audioUrl)}
+                            src={getMediaUrl(msg.audio?.url || msg.audioUrl)}
                             className="w-full h-9 mt-1"
                             aria-label="Audio recording"
                           />
@@ -579,46 +550,13 @@ export default function TeacherDoubtsPanel() {
                 onChange={(e) => setReplyLink(e.target.value)}
               />
 
-              <div className="space-y-2">
-                {replyImages.length < 3 && (
-                  <label className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl border border-blue-200 bg-white/80 px-3.5 text-xs font-semibold text-blue-700 hover:bg-blue-50">
-                    <ImagePlus className="h-4 w-4" aria-hidden="true" />
-                    Attach Images ({replyImages.length}/3)
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      multiple
-                      onChange={handlePickReplyImages}
-                      className="sr-only"
-                    />
-                  </label>
-                )}
-
-                {replyImages.length > 0 && (
-                  <div className="flex flex-wrap gap-2.5">
-                    {replyImages.map((img, idx) => (
-                      <div
-                        key={img.previewUrl}
-                        className="relative h-20 w-20 overflow-hidden rounded-xl border border-slate-200"
-                      >
-                        <img
-                          src={img.previewUrl}
-                          alt={`Reply preview ${idx + 1}`}
-                          className="h-full w-full object-cover"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveReplyImage(idx)}
-                          aria-label="Remove image"
-                          className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-slate-900/70 text-white hover:bg-rose-600"
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <ImagePicker
+                images={replyImages}
+                onChange={setReplyImages}
+                maxImages={3}
+                disabled={sending}
+                label="Reply Images"
+              />
 
               <AudioRecorder key={recorderKey} onAudioChange={setReplyAudio} disabled={sending} />
 

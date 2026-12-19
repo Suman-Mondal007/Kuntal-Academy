@@ -32,6 +32,8 @@ import {
   Textarea,
 } from '../components/ui';
 import { api, getErrorMessage } from '../services/api';
+import { uploadWithProgress } from '../services/uploadService';
+import ProfilePhotoPicker from '../components/common/ProfilePhotoPicker';
 
 const indianMobileRegex = /^[6-9]\d{9}$/;
 
@@ -134,6 +136,12 @@ export default function StudentSignupPage() {
   const [expirySeconds, setExpirySeconds] = useState(0);
   const [successOpen, setSuccessOpen] = useState(false);
 
+  // Required profile photo state
+  const [signupPhoto, setSignupPhoto] = useState(null); // { url, publicId }
+  const [photoUploading, setPhotoUploading] = useState(false);
+  const [photoProgress, setPhotoProgress] = useState(0);
+  const [photoError, setPhotoError] = useState('');
+
   const navigate = useNavigate();
   const prefersReducedMotion = useReducedMotion();
 
@@ -197,10 +205,36 @@ export default function StudentSignupPage() {
   };
 
   const handleNextStep = async () => {
+    if (step === 1 && !signupPhoto?.url) {
+      setPhotoError('Profile photo is required.');
+      toast.error('Please upload your profile photo to continue.');
+      return;
+    }
     const currentStepConfig = STEPS.find((s) => s.id === step);
     const valid = await trigger(currentStepConfig.fields);
     if (valid) {
       setStep((prev) => Math.min(3, prev + 1));
+    }
+  };
+
+  const handleUploadSignupPhoto = async (file) => {
+    setPhotoUploading(true);
+    setPhotoProgress(0);
+    setPhotoError('');
+    try {
+      const fd = new FormData();
+      fd.append('photo', file);
+      const res = await uploadWithProgress('/auth/signup-photo', fd, {
+        onProgress: setPhotoProgress,
+      });
+      const data = res.data?.data;
+      setSignupPhoto({ url: data.url, publicId: data.publicId });
+      toast.success('Profile photo uploaded!');
+    } catch (error) {
+      setPhotoError(getErrorMessage(error, 'Photo upload failed.'));
+      toast.error(getErrorMessage(error, 'Photo upload failed.'));
+    } finally {
+      setPhotoUploading(false);
     }
   };
 
@@ -251,6 +285,12 @@ export default function StudentSignupPage() {
   };
 
   const onSubmit = async (values) => {
+    if (!signupPhoto?.url || !signupPhoto?.publicId) {
+      setPhotoError('Profile photo is required.');
+      setStep(1);
+      toast.error('Please upload your profile photo.');
+      return;
+    }
     if (!isEmailVerified) {
       toast.error('Please verify your email address with OTP before submitting.');
       return;
@@ -261,6 +301,7 @@ export default function StudentSignupPage() {
         ...values,
         class: Number(values.class),
         email: normalizedEmail,
+        photo: signupPhoto,
       });
       setSuccessOpen(true);
     } catch (error) {
@@ -350,6 +391,24 @@ export default function StudentSignupPage() {
                   transition={{ duration: 0.2 }}
                   className="space-y-4"
                 >
+                  {/* Required Profile Photo */}
+                  <div className="flex flex-col items-center rounded-2xl border border-blue-100 bg-blue-50/50 py-4 px-3">
+                    <p className="mb-2 text-xs font-bold uppercase tracking-wider text-blue-700">
+                      Profile Photo <span className="text-rose-500">*</span>
+                    </p>
+                    <ProfilePhotoPicker
+                      name={watch('name') || 'Student'}
+                      photoUrl={signupPhoto?.url || ''}
+                      onUploadFile={handleUploadSignupPhoto}
+                      uploading={photoUploading}
+                      progress={photoProgress}
+                      error={photoError}
+                    />
+                    <p className="mt-1.5 text-[11px] text-slate-500 text-center">
+                      Tap the camera badge to take a photo or choose from gallery (max 2MB).
+                    </p>
+                  </div>
+
                   <Input
                     label="Student Full Name"
                     icon={User}
@@ -403,6 +462,7 @@ export default function StudentSignupPage() {
                     <Button
                       type="button"
                       size="lg"
+                      disabled={photoUploading}
                       onClick={handleNextStep}
                       icon={ArrowRight}
                       iconPosition="right"
@@ -659,7 +719,7 @@ export default function StudentSignupPage() {
                       type="submit"
                       size="lg"
                       loading={isSubmitting}
-                      disabled={!isEmailVerified}
+                      disabled={!isEmailVerified || photoUploading}
                     >
                       Submit Application
                     </Button>

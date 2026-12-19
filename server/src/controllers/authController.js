@@ -4,6 +4,7 @@ import { Otp } from '../models/Otp.js';
 import { Student } from '../models/Student.js';
 import { Teacher } from '../models/Teacher.js';
 import { sendOtpEmail } from '../services/emailService.js';
+import { isValidStudentPhotoUrl, storageService } from '../services/storageService.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
@@ -94,6 +95,27 @@ export const verifyOtp = asyncHandler(async (req, res) => {
   });
 });
 
+export const uploadSignupPhoto = asyncHandler(async (req, res) => {
+  if (!req.file) {
+    throw new AppError('Please select a profile photo (JPG, PNG, or WEBP, max 2MB).', 400);
+  }
+  const saved = await storageService.upload(req.file, 'profile');
+  return sendSuccess(res, {
+    statusCode: 201,
+    message: 'Profile photo uploaded.',
+    data: {
+      url: saved.url,
+      secureUrl: saved.secureUrl,
+      publicId: saved.publicId,
+      resourceType: saved.resourceType,
+      bytes: saved.bytes,
+      format: saved.format,
+      width: saved.width,
+      height: saved.height,
+    },
+  });
+});
+
 export const registerStudent = asyncHandler(async (req, res) => {
   const {
     name,
@@ -108,7 +130,16 @@ export const registerStudent = asyncHandler(async (req, res) => {
     altMobile,
     email,
     password,
+    photo,
   } = req.body;
+
+  if (!photo?.url || !photo?.publicId) {
+    throw new AppError('Profile photo is required for registration.', 400);
+  }
+
+  if (!isValidStudentPhotoUrl(photo.url)) {
+    throw new AppError('Invalid profile photo URL. Please upload your photo again.', 400);
+  }
 
   const existingStudent = await Student.findOne({ email });
   if (existingStudent) {
@@ -143,6 +174,8 @@ export const registerStudent = asyncHandler(async (req, res) => {
     emailVerified: true,
     passwordHash,
     status: 'pending',
+    profilePhotoUrl: photo.url,
+    photo: { url: photo.url, publicId: photo.publicId },
   });
 
   await Otp.deleteMany({ email, purpose: 'signup' });

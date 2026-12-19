@@ -82,6 +82,12 @@ export const studentRegisterSchema = z
       .regex(/[A-Za-z]/, 'Password must include at least one letter.')
       .regex(/\d/, 'Password must include at least one number.'),
     confirmPassword: z.string(),
+    photo: z
+      .object({
+        url: z.string().trim().min(1, 'Profile photo URL is required.'),
+        publicId: z.string().trim().min(1, 'Profile photo ID is required.'),
+      })
+      .optional(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     path: ['confirmPassword'],

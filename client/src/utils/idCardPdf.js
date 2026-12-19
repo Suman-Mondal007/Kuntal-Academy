@@ -74,9 +74,10 @@ export async function generateStudentIdCardPdf(student) {
     align: 'center',
   });
 
-  // Load photo & QR in parallel
+  // Load photo & QR in parallel (CORS-safe blob/dataURL fetch for Cloudinary URLs)
+  const rawPhotoUrl = student.photo?.url || student.profilePhotoUrl || '';
   const [photoDataUrl, qrDataUrl] = await Promise.all([
-    student.profilePhotoUrl ? fetchImageAsDataUrl(resolveAssetUrl(student.profilePhotoUrl)) : null,
+    rawPhotoUrl ? fetchImageAsDataUrl(resolveAssetUrl(rawPhotoUrl)) : null,
     QRCode.toDataURL(
       JSON.stringify({ id: idNumber, name: student.name, class: student.class }),
       { width: 220, margin: 1, color: { dark: '#1E293B', light: '#FFFFFF' } }

@@ -616,7 +616,7 @@ export default function TeacherDashboard({ embedded = false }) {
                         </td>
                         <td className="px-4 py-3.5">
                           <div className="flex items-center gap-3">
-                            <Avatar name={student.name} size="sm" />
+                            <Avatar name={student.name} src={student.photo?.url || student.profilePhotoUrl || undefined} size="sm" />
                             <div className="min-w-0">
                               <p className="font-bold text-slate-800 truncate max-w-[160px]">
                                 {student.name}
@@ -746,7 +746,7 @@ export default function TeacherDashboard({ embedded = false }) {
                           onChange={() => toggleSelectOne(student._id)}
                           className="mt-1 h-4 w-4 rounded border-slate-300 text-blue-600 shrink-0"
                         />
-                        <Avatar name={student.name} size="md" />
+                        <Avatar name={student.name} src={student.photo?.url || student.profilePhotoUrl || undefined} size="md" />
                         <div className="min-w-0">
                           <h3 className="font-bold text-slate-800 truncate">{student.name}</h3>
                           <p className="text-xs font-semibold text-blue-600">
@@ -875,7 +875,7 @@ export default function TeacherDashboard({ embedded = false }) {
           <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-blue-50/75 p-4 border border-blue-100">
               <div className="flex items-center gap-3">
-                <Avatar name={detailStudent.name} size="lg" />
+                <Avatar name={detailStudent.name} src={detailStudent.photo?.url || detailStudent.profilePhotoUrl || undefined} size="lg" />
                 <div>
                   <h3 className="text-lg font-bold text-slate-800">{detailStudent.name}</h3>
                   <p className="text-sm font-semibold text-blue-700">

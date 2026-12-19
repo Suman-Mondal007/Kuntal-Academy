@@ -4,33 +4,34 @@
  */
 export const teacherProfile = {
   brandName: 'Sahitya Bhavan',
-  name: 'Ananya Chatterjee',
+  name: 'Suvojit Mondal',
   honorific: 'Lead Educator & Founder',
   photoUrl: '/teacher.jpg',
-  qualifications: 'M.A. (Literature), B.Ed., 10+ Years Teaching Experience',
+  qualifications: 'B.A (Bengali), M.A. (Literature), B.Ed., 10+ Years Teaching Experience',
   experienceYears: '10+ Years',
-  classesCovered: 'Class 1 to Class 10',
-  boardsSupported: 'CBSE, ICSE & State Boards',
+  classesCovered: 'Class 1 to Class 12',
+  boardsSupported: 'WBBSE State Boards',
   subjects: [
-    'English & Literature',
-    'Mathematics',
-    'Science',
-    'Social Studies',
-    'Hindi / Bengali',
+    
+    'Bengali',
+    'Political Science',
+    'History',
+    'Geography',
+    'Sanskrit'
   ],
   heroHeadline: 'Where Strong Foundations Shape Confident Learners',
   heroQuote:
     '“Education is not the filling of a pail, but the lighting of a fire.”',
   heroQuoteAuthor: 'W. B. Yeats',
   heroTagline:
-    'Calm, structured, and deeply personal coaching for Class 1 to Class 10 — turning curiosity into lasting clarity.',
+    'Calm, structured, and deeply personal coaching for Class 1 to Class 12 — turning curiosity into lasting clarity.',
   aboutSummary:
     'At Sahitya Bhavan, every student is heard, understood, and guided at their own pace. With over a decade of classroom and mentoring experience, I focus on building conceptual depth from the ground up rather than rote memorisation — ensuring young learners grow both in marks and in confidence.',
   philosophy:
     'Small batches, unhurried doubt clearing, weekly conceptual check-ins, and regular parent updates so no child is ever left behind.',
   highlights: [
     {
-      title: 'Class 1 to 10',
+      title: 'Class 1 to 12',
       description: 'Dedicated stage-wise curriculum from foundational literacy to board readiness.',
       iconName: 'GraduationCap',
     },
@@ -53,9 +54,9 @@ export const teacherProfile = {
   whySahityaBhavan: [
     {
       quote:
-        'My son used to fear Mathematics in Class 6. Within four months at Sahitya Bhavan, his basics clicked and he started enjoying solving problems on his own.',
-      author: 'Parent of Aarav Sen',
-      meta: 'Class 7 Student',
+        'My son used to fear History in Class 8. Within four months at Sahitya Bhavan, his fear gone and start enjoying this subject. Now he scores 90% in History.',
+      author: 'Parent of Soumyadeep Barui',
+      meta: 'Class 8 Student',
     },
     {
       quote:
@@ -71,13 +72,13 @@ export const teacherProfile = {
     },
   ],
   contact: {
-    phone: '+91 98300 00000',
-    whatsapp: '919830000000',
+    phone: '+91 7602265242',
+    whatsapp: '917602265242',
     email: 'contact@sahityabhavan.in',
-    address: '14B Vidyasagar Lane, Kolkata – 700009',
-    timings: 'Mon – Sat: 3:30 PM – 8:00 PM',
+    address: 'Durlavpur,Nadia',
+    timings: 'Mon – Sun: 7:00 AM – 8:00 PM',
     doubtClearingHours: 'Mon – Sat, 5:00 PM – 8:00 PM',
-    officeHours: 'Mon – Sat, 3:30 PM – 8:00 PM',
+    officeHours: 'Mon – Sun, 7:00 AM – 8:00 PM',
     // Structured hours in Asia/Kolkata (0=Sun, 1=Mon ... 6=Sat) for live availability badge
     availabilitySchedule: {
       days: [1, 2, 3, 4, 5, 6],

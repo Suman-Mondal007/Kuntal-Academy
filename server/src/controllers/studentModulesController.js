@@ -33,11 +33,25 @@ export const createDoubt = asyncHandler(async (req, res) => {
     }
   }
 
-  const savedImages = await storageService.saveFiles(imageFiles, 'doubts');
-  const savedAudio = audioFile ? await storageService.saveFile(audioFile, 'doubts') : null;
+  const savedImages = await storageService.saveFiles(imageFiles, 'doubts/images');
+  const savedAudio = audioFile ? await storageService.saveFile(audioFile, 'doubts/audio') : null;
 
-  const imageUrls = savedImages.map((f) => f.url);
+  const imageMeta = savedImages.map((f) => ({
+    url: f.url,
+    publicId: f.publicId,
+    resourceType: f.resourceType || 'image',
+    bytes: f.bytes || f.size || 0,
+    name: f.name || '',
+  }));
   const audioUrl = savedAudio?.url || '';
+  const audioMeta = savedAudio
+    ? {
+        url: savedAudio.url,
+        publicId: savedAudio.publicId,
+        resourceType: savedAudio.resourceType || 'video',
+        bytes: savedAudio.bytes || savedAudio.size || 0,
+      }
+    : { url: '', publicId: '', resourceType: 'video', bytes: 0 };
 
   const doubt = await Doubt.create({
     student: req.user._id,
@@ -45,8 +59,9 @@ export const createDoubt = asyncHandler(async (req, res) => {
     subject,
     title,
     description,
-    images: imageUrls,
+    images: imageMeta,
     audioUrl,
+    audio: audioMeta,
     status: 'pending',
     studentSeen: true,
     teacherSeen: false,
@@ -54,8 +69,9 @@ export const createDoubt = asyncHandler(async (req, res) => {
       {
         sender: 'student',
         text: description,
-        images: imageUrls,
+        images: imageMeta,
         audioUrl,
+        audio: audioMeta,
         createdAt: new Date(),
       },
     ],

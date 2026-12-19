@@ -164,3 +164,38 @@ Google no longer permits regular Gmail account passwords for third-party SMTP cl
 | `client/` | `npm run dev` | Start Vite frontend dev server |
 | `client/` | `npm run build` | Build production bundle (`client/dist`) |
 | `client/` | `npm run lint` | Run ESLint on React source |
+
+---
+
+## Cloudinary Media Storage Setup
+
+All uploaded files (student profile photos, doubt images & audio notes, study notes/PDFs, homework attachments, notice attachments) flow through `server/src/services/storageService.js`.
+
+### 1. Create a Cloudinary Account (Free Tier)
+1. Sign up at **https://cloudinary.com/** (free tier includes generous storage, bandwidth, and automatic `f_auto,q_auto` optimization).
+2. Open your **Dashboard** and copy:
+   - `Cloud Name`
+   - `API Key`
+   - `API Secret`
+3. Add them to `server/.env`:
+   ```env
+   CLOUDINARY_CLOUD_NAME=your_cloud_name
+   CLOUDINARY_API_KEY=your_api_key
+   CLOUDINARY_API_SECRET=your_api_secret
+   CLOUDINARY_FOLDER=sahitya-bhavan
+   ```
+   > **Security:** Never put `CLOUDINARY_API_SECRET` in `client/.env` or expose it in frontend code.
+
+### 2. Enable PDF Delivery (Important)
+On newer Cloudinary free accounts, PDF delivery may be restricted by default:
+1. Go to **Settings -> Security** in your Cloudinary Dashboard.
+2. Under **PDF and ZIP files delivery**, check **"Allow delivery of PDF and ZIP files"** and save.
+
+### 3. Folder Structure
+- `{FOLDER}/students/profile` — 512×512 face-cropped avatars (unlinked signup photos older than 24h are cleaned up daily by `node-cron`).
+- `{FOLDER}/doubts/images` — max 1600px optimized images
+- `{FOLDER}/doubts/audio` — voice recordings (`resource_type: 'video'`)
+- `{FOLDER}/notes`, `{FOLDER}/homework`, `{FOLDER}/notices`, `{FOLDER}/misc`
+
+### 4. Swapping the Storage Provider
+If `CLOUDINARY_*` variables are missing, the server logs a warning and automatically falls back to local disk storage (`/server/uploads`). To swap to AWS S3 or another provider, implement `{ upload(file, category), delete(publicId, resourceType) }` in `server/src/services/storageService.js` and assign it as `activeProvider`.

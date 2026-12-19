@@ -188,6 +188,20 @@ export default function StudentDashboard() {
 
   return (
     <div className="space-y-6">
+      {/* Gentle "Add your photo" banner for existing students without a photo */}
+      {!user.photo?.url && !user.profilePhotoUrl && (
+        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-blue-200/80 bg-blue-50/80 px-4 py-3 text-sm text-blue-900 sm:flex-row sm:items-center">
+          <p className="font-medium">
+            <strong>Complete your profile:</strong> Add your profile photo so your teacher can recognize you and include it on your ID Card.
+          </p>
+          <Link to="/student/profile" className="shrink-0">
+            <Button size="sm" variant="outline">
+              Add your photo
+            </Button>
+          </Link>
+        </div>
+      )}
+
       {/* Hero Welcome Card with Live IST Clock */}
       <motion.div {...getScrollRevealProps(prefersReducedMotion, 0)}>
         <GlassCard strong rounded="3xl" padding="p-5 sm:p-7" className="student-glass-hover">

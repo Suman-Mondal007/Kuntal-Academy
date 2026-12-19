@@ -1,10 +1,12 @@
+import { useState } from 'react';
 import { cn } from '../../utils/cn';
+import { avatarUrl } from '../../utils/cloudinaryUrl';
 
 const SIZES = {
-  sm: 'h-9 w-9 text-xs',
-  md: 'h-11 w-11 text-sm',
-  lg: 'h-14 w-14 text-base',
-  xl: 'h-20 w-20 text-xl',
+  sm: { cls: 'h-9 w-9 text-xs', px: 96 },
+  md: { cls: 'h-11 w-11 text-sm', px: 128 },
+  lg: { cls: 'h-14 w-14 text-base', px: 160 },
+  xl: { cls: 'h-20 w-20 text-xl', px: 240 },
 };
 
 function getInitials(name = '') {
@@ -15,19 +17,39 @@ function getInitials(name = '') {
 }
 
 export default function Avatar({ name = '', src, size = 'md', className }) {
-  const sizeClass = SIZES[size] || SIZES.md;
+  const meta = SIZES[size] || SIZES.md;
+  const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
-  if (src) {
+  const optimizedSrc = src ? avatarUrl(src, meta.px) : '';
+
+  if (optimizedSrc && !failed) {
     return (
-      <img
-        src={src}
-        alt={name || 'Profile avatar'}
+      <div
         className={cn(
-          'rounded-full object-cover ring-2 ring-white shadow-sm shrink-0',
-          sizeClass,
+          'relative shrink-0 overflow-hidden rounded-full ring-2 ring-white shadow-sm bg-blue-100/70',
+          meta.cls,
           className
         )}
-      />
+      >
+        {!loaded && (
+          <div
+            aria-hidden="true"
+            className="skeleton-shimmer absolute inset-0 rounded-full"
+          />
+        )}
+        <img
+          src={optimizedSrc}
+          alt={name || 'Profile avatar'}
+          loading="lazy"
+          onLoad={() => setLoaded(true)}
+          onError={() => setFailed(true)}
+          className={cn(
+            'h-full w-full object-cover transition-opacity duration-300',
+            loaded ? 'opacity-100' : 'opacity-0'
+          )}
+        />
+      </div>
     );
   }
 
@@ -37,7 +59,7 @@ export default function Avatar({ name = '', src, size = 'md', className }) {
       className={cn(
         'inline-flex shrink-0 items-center justify-center rounded-full font-bold text-white shadow-sm ring-2 ring-white/80',
         'bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-600',
-        sizeClass,
+        meta.cls,
         className
       )}
     >

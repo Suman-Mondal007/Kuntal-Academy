@@ -3,6 +3,7 @@ import { Student } from '../models/Student.js';
 import { Teacher } from '../models/Teacher.js';
 import { FeeRecord } from '../models/FeeRecord.js';
 import { sendStudentStatusEmail } from '../services/emailService.js';
+import { storageService } from '../services/storageService.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
@@ -202,6 +203,11 @@ export const deleteStudent = asyncHandler(async (req, res) => {
   const student = await Student.findByIdAndDelete(req.params.id);
   if (!student) {
     throw new AppError('Student record not found.', 404);
+  }
+  if (student.photo?.publicId) {
+    void storageService.delete(student.photo.publicId, 'image');
+  } else if (student.profilePhotoUrl) {
+    void storageService.delete(student.profilePhotoUrl, 'image');
   }
 
   return sendSuccess(res, {

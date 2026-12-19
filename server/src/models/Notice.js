@@ -39,6 +39,13 @@ const noticeSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    attachment: {
+      url: { type: String, default: '' },
+      publicId: { type: String, default: '' },
+      resourceType: { type: String, default: 'raw' },
+      bytes: { type: Number, default: 0 },
+      name: { type: String, default: '' },
+    },
     readBy: {
       type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Student' }],
       default: [],

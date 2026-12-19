@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -7,7 +7,6 @@ import toast from 'react-hot-toast';
 import {
   Building2,
   Calendar,
-  Camera,
   CheckCircle2,
   Download,
   Edit3,
@@ -22,7 +21,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  Avatar,
   Badge,
   Button,
   GlassCard,
@@ -32,7 +30,9 @@ import {
 } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { teacherProfile } from '../../config/teacherProfile';
-import { api, getErrorMessage, resolveAssetUrl } from '../../services/api';
+import { api, getErrorMessage } from '../../services/api';
+import { uploadWithProgress } from '../../services/uploadService';
+import ProfilePhotoPicker from '../../components/common/ProfilePhotoPicker';
 import { generateStudentIdCardPdf } from '../../utils/idCardPdf';
 import { getFadeUpItem, getStaggerContainer } from '../../utils/studentMotion';
 
@@ -90,8 +90,8 @@ export default function StudentProfilePage() {
   const prefersReducedMotion = useReducedMotion();
 
   const [isEditing, setIsEditing] = useState(false);
-  const [photoFile, setPhotoFile] = useState(null);
-  const [photoPreview, setPhotoPreview] = useState('');
+  const [photoUploading, setPhotoUploading] = useState(false);
+  const [photoProgress, setPhotoProgress] = useState(0);
   const [generatingPdf, setGeneratingPdf] = useState(false);
 
   const form = useForm({
@@ -106,12 +106,6 @@ export default function StudentProfilePage() {
       address: '',
     },
   });
-
-  useEffect(() => {
-    return () => {
-      if (photoPreview) URL.revokeObjectURL(photoPreview);
-    };
-  }, [photoPreview]);
 
   if (!user) return null;
 
@@ -130,59 +124,42 @@ export default function StudentProfilePage() {
       altMobile: user.altMobile || '',
       address: user.address || '',
     });
-    setPhotoFile(null);
-    if (photoPreview) {
-      URL.revokeObjectURL(photoPreview);
-      setPhotoPreview('');
-    }
     setIsEditing(true);
   };
 
   const cancelEditing = () => {
     setIsEditing(false);
-    setPhotoFile(null);
-    if (photoPreview) {
-      URL.revokeObjectURL(photoPreview);
-      setPhotoPreview('');
-    }
     form.clearErrors();
   };
 
-  const handlePhotoSelect = (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
+  const handleUploadProfilePhoto = async (file) => {
+    setPhotoUploading(true);
+    setPhotoProgress(0);
+    const localPreview = URL.createObjectURL(file);
+    const previousUser = user;
+    setUser({ ...user, profilePhotoUrl: localPreview });
 
-    const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-    if (!allowed.includes(file.type)) {
-      toast.error('Only JPG, PNG, or WEBP images are allowed.');
-      return;
+    try {
+      const fd = new FormData();
+      fd.append('photo', file);
+      const res = await uploadWithProgress('/student/profile-photo', fd, {
+        onProgress: setPhotoProgress,
+      });
+      const updated = res.data?.data?.user;
+      if (updated) setUser(updated);
+      toast.success('Profile photo updated!');
+    } catch (error) {
+      setUser(previousUser);
+      toast.error(getErrorMessage(error, 'Could not upload profile photo.'));
+    } finally {
+      URL.revokeObjectURL(localPreview);
+      setPhotoUploading(false);
+      setPhotoProgress(0);
     }
-    if (file.size > 2 * 1024 * 1024) {
-      toast.error('Profile photo must be 2MB or smaller.');
-      return;
-    }
-    if (photoPreview) URL.revokeObjectURL(photoPreview);
-    setPhotoFile(file);
-    setPhotoPreview(URL.createObjectURL(file));
   };
 
   const handleSaveProfile = async (values) => {
-    let latestUser = user;
-    let photoUploaded = false;
-
     try {
-      if (photoFile) {
-        const fd = new FormData();
-        fd.append('photo', photoFile);
-        const photoRes = await api.post('/student/profile-photo', fd, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
-        latestUser = photoRes.data?.data?.user || latestUser;
-        photoUploaded = true;
-        setUser(latestUser);
-      }
-
       const res = await api.patch('/student/profile', {
         dob: values.dob,
         gender: values.gender,
@@ -192,16 +169,11 @@ export default function StudentProfilePage() {
         altMobile: values.altMobile || '',
         address: values.address,
       });
-
-      latestUser = res.data?.data?.user || latestUser;
-      setUser(latestUser);
+      setUser(res.data?.data?.user || user);
       toast.success('Profile updated successfully!');
       cancelEditing();
     } catch (error) {
-      const fallbackMsg = photoUploaded
-        ? 'Photo saved, but profile details could not be updated.'
-        : 'Could not update profile.';
-      toast.error(getErrorMessage(error, fallbackMsg));
+      toast.error(getErrorMessage(error, 'Could not update profile.'));
     }
   };
 
@@ -222,11 +194,7 @@ export default function StudentProfilePage() {
     }
   };
 
-  const currentAvatarSrc = photoPreview
-    ? photoPreview
-    : user.profilePhotoUrl
-    ? resolveAssetUrl(user.profilePhotoUrl)
-    : undefined;
+  const currentAvatarSrc = user.photo?.url || user.profilePhotoUrl || undefined;
 
   const profileRows = [
     { label: 'Full Name', value: user.name, icon: User, locked: true },
@@ -266,28 +234,13 @@ export default function StudentProfilePage() {
           <div className="flex flex-col items-center justify-between gap-5 text-center sm:flex-row sm:text-left">
             <div className="flex flex-col items-center gap-5 sm:flex-row">
               <div className="relative shrink-0">
-                <div className="student-avatar-glow rounded-full">
-                  <Avatar
-                    name={user.name}
-                    src={currentAvatarSrc}
-                    size="xl"
-                    className="h-24 w-24 text-2xl sm:h-28 sm:w-28 sm:text-3xl"
-                  />
-                </div>
-                {isEditing && (
-                  <label
-                    title="Upload profile photo (max 2MB)"
-                    className="absolute bottom-0 right-0 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-blue-600 text-white shadow-md transition-transform hover:scale-105 hover:bg-blue-700"
-                  >
-                    <Camera className="h-4 w-4" aria-hidden="true" />
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={handlePhotoSelect}
-                      className="sr-only"
-                    />
-                  </label>
-                )}
+                <ProfilePhotoPicker
+                  name={user.name}
+                  photoUrl={currentAvatarSrc || ''}
+                  onUploadFile={handleUploadProfilePhoto}
+                  uploading={photoUploading}
+                  progress={photoProgress}
+                />
               </div>
 
               <div className="min-w-0 space-y-2">
@@ -418,24 +371,6 @@ export default function StudentProfilePage() {
               className="space-y-4"
               noValidate
             >
-              {/* Photo upload strip */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-blue-50/55 px-4 py-3">
-                <div className="text-xs text-slate-600">
-                  <p className="font-bold text-slate-800">Profile Photo</p>
-                  <p>JPG, PNG, or WEBP (max 2MB).{photoFile ? ` Selected: ${photoFile.name}` : ''}</p>
-                </div>
-                <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-xl border border-blue-200 bg-white px-3.5 text-xs font-semibold text-blue-700 hover:bg-blue-50">
-                  <Camera className="h-4 w-4" />
-                  Change Photo
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={handlePhotoSelect}
-                    className="sr-only"
-                  />
-                </label>
-              </div>
-
               <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
                 {/* Locked Fields */}
                 {[

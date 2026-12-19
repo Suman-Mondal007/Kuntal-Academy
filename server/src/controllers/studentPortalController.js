@@ -177,24 +177,33 @@ export const updateStudentProfile = asyncHandler(async (req, res) => {
 
 export const uploadStudentProfilePhoto = asyncHandler(async (req, res) => {
   if (!req.file) {
-    throw new AppError('Please select an image file (JPG, PNG, or WEBP).', 400);
+    throw new AppError('Please select an image file (JPG, PNG, or WEBP, max 2MB).', 400);
   }
   const student = await Student.findById(req.user._id);
   if (!student) throw new AppError('Student not found.', 404);
 
-  const oldPhoto = student.profilePhotoUrl;
-  const saved = await storageService.saveFile(req.file, 'avatars');
+  const oldPublicId = student.photo?.publicId || '';
+  const oldUrl = student.profilePhotoUrl || '';
+  const saved = await storageService.upload(req.file, 'profile');
+
   student.profilePhotoUrl = saved.url;
+  student.photo = { url: saved.url, publicId: saved.publicId };
   await student.save();
 
-  if (oldPhoto) {
-    await storageService.deleteFile(oldPhoto);
+  if (oldPublicId) {
+    void storageService.delete(oldPublicId, 'image');
+  } else if (oldUrl) {
+    void storageService.delete(oldUrl, 'image');
   }
 
   return sendSuccess(res, {
     statusCode: 200,
     message: 'Profile photo updated.',
-    data: { user: student.toJSON(), profilePhotoUrl: saved.url },
+    data: {
+      user: student.toJSON(),
+      profilePhotoUrl: saved.url,
+      photo: student.photo,
+    },
   });
 });
 

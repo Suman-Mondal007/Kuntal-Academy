@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { ExternalLink, FileText, Image as ImageIcon, Link2, Search } from 'lucide-react';
+import { Download, ExternalLink, FileText, Image as ImageIcon, Link2, Search } from 'lucide-react';
 import { Badge, EmptyState, GlassCard, Input, SkeletonCard } from '../../components/ui';
 import { studentApi } from '../../services/studentApi';
-import { getErrorMessage, resolveAssetUrl } from '../../services/api';
+import { getErrorMessage } from '../../services/api';
+import { downloadAttachmentUrl, formatBytes, getMediaUrl } from '../../utils/cloudinaryUrl';
 
 function isNew(createdAt) {
   if (!createdAt) return false;
@@ -97,7 +98,14 @@ export default function StudentNotesPage() {
             const Icon =
               note.fileType === 'link' ? Link2 : note.fileType === 'image' ? ImageIcon : FileText;
             const targetUrl =
-              note.fileType === 'link' ? note.externalLink : resolveAssetUrl(note.fileUrl);
+              note.fileType === 'link'
+                ? note.externalLink
+                : getMediaUrl(note.file?.url || note.fileUrl);
+            const downloadUrl =
+              note.fileType === 'link'
+                ? note.externalLink
+                : downloadAttachmentUrl(note.file?.url || note.fileUrl);
+            const sizeLabel = formatBytes(note.file?.bytes);
 
             return (
               <GlassCard key={note._id} strong hover className="student-glass-hover flex flex-col justify-between gap-4">
@@ -106,6 +114,7 @@ export default function StudentNotesPage() {
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Badge variant="sky">{note.subject}</Badge>
                       {isNew(note.createdAt) && <Badge variant="approved">New</Badge>}
+                      {sizeLabel && <Badge variant="neutral">{sizeLabel}</Badge>}
                     </div>
                     <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
                       <Icon className="h-4 w-4" aria-hidden="true" />
@@ -120,15 +129,39 @@ export default function StudentNotesPage() {
                   )}
                 </div>
 
-                <a
-                  href={targetUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-xs font-bold text-white shadow-sm hover:bg-blue-700"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  {note.fileType === 'link' ? 'Open Resource Link' : 'View / Download'}
-                </a>
+                {note.fileType === 'link' ? (
+                  <a
+                    href={targetUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-xs font-bold text-white shadow-sm hover:bg-blue-700"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    Open Resource Link
+                  </a>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2">
+                    <a
+                      href={targetUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-white/80 px-3 text-xs font-bold text-blue-700 hover:bg-blue-50"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      View
+                    </a>
+                    <a
+                      href={downloadUrl}
+                      download={note.file?.name || note.fileName || note.title}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3 text-xs font-bold text-white shadow-sm hover:bg-blue-700"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Download
+                    </a>
+                  </div>
+                )}
               </GlassCard>
             );
           })}

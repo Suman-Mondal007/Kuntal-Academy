@@ -14,12 +14,18 @@ const doubtMessageSchema = new mongoose.Schema(
       default: '',
     },
     images: {
-      type: [String],
+      type: [mongoose.Schema.Types.Mixed],
       default: [],
     },
     audioUrl: {
       type: String,
       default: '',
+    },
+    audio: {
+      url: { type: String, default: '' },
+      publicId: { type: String, default: '' },
+      resourceType: { type: String, default: 'video' },
+      bytes: { type: Number, default: 0 },
     },
     link: {
       type: String,
@@ -72,12 +78,18 @@ const doubtSchema = new mongoose.Schema(
       maxlength: 3000,
     },
     images: {
-      type: [String],
+      type: [mongoose.Schema.Types.Mixed],
       default: [],
     },
     audioUrl: {
       type: String,
       default: '',
+    },
+    audio: {
+      url: { type: String, default: '' },
+      publicId: { type: String, default: '' },
+      resourceType: { type: String, default: 'video' },
+      bytes: { type: Number, default: 0 },
     },
     status: {
       type: String,

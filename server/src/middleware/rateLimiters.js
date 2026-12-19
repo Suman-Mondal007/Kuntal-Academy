@@ -89,3 +89,15 @@ export const uploadLimiter = rateLimit({
   },
   handler: rateLimitHandler,
 });
+
+// Public signup photo limiter: 5 per 10 minutes per IP
+export const signupPhotoLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    message: 'Too many photo uploads from this IP. Please wait 10 minutes and try again.',
+  },
+  handler: rateLimitHandler,
+});

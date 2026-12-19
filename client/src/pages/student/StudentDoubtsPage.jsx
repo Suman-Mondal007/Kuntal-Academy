@@ -5,7 +5,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import toast from 'react-hot-toast';
 import {
-  Camera,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -13,13 +12,11 @@ import {
   ExternalLink,
   HelpCircle,
   History,
-  ImagePlus,
   Search,
   Send,
   Sparkles,
   ThumbsDown,
   ThumbsUp,
-  X,
   Youtube,
 } from 'lucide-react';
 import {
@@ -36,7 +33,9 @@ import {
 } from '../../components/ui';
 import AudioRecorder from '../../components/student/AudioRecorder';
 import { useAuth } from '../../context/AuthContext';
-import { api, getErrorMessage, resolveAssetUrl } from '../../services/api';
+import { api, getErrorMessage } from '../../services/api';
+import { getMediaUrl, optimizedUrl } from '../../utils/cloudinaryUrl';
+import ImagePicker from '../../components/common/ImagePicker';
 
 const TABS = [
   { id: 'live', label: 'Live Doubt Solve', short: 'Live Solve', icon: Youtube },
@@ -213,42 +212,6 @@ export default function StudentDoubtsPage() {
   };
 
   // Tab B Handlers
-  const handlePickImages = (e) => {
-    const files = Array.from(e.target.files || []);
-    e.target.value = '';
-    if (files.length === 0) return;
-
-    const remaining = 3 - images.length;
-    if (remaining <= 0) {
-      toast.error('You can attach up to 3 images per doubt.');
-      return;
-    }
-
-    const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-    const accepted = [];
-    for (const file of files.slice(0, remaining)) {
-      if (!allowed.includes(file.type)) {
-        toast.error(`${file.name}: Only JPG, PNG, or WEBP images are allowed.`);
-        continue;
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error(`${file.name}: Max image size is 5MB.`);
-        continue;
-      }
-      accepted.push({ file, previewUrl: URL.createObjectURL(file) });
-    }
-
-    setImages((prev) => [...prev, ...accepted]);
-  };
-
-  const handleRemoveImage = (index) => {
-    setImages((prev) => {
-      const target = prev[index];
-      if (target) URL.revokeObjectURL(target.previewUrl);
-      return prev.filter((_, i) => i !== index);
-    });
-  };
-
   const handleSubmitDoubt = async (values) => {
     setSubmitting(true);
     setUploadProgress(0);
@@ -558,71 +521,13 @@ export default function StudentDoubtsPage() {
                   </p>
                 </div>
 
-                {/* Image Attachments (up to 3, mobile camera capture) */}
-                <div className="space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-sm font-medium text-slate-700">
-                      Attach Photos <span className="text-xs text-slate-400">(max 3 · JPG/PNG/WEBP · 5MB each)</span>
-                    </span>
-                    <span className="text-xs font-semibold text-blue-600">{images.length} / 3</span>
-                  </div>
-
-                  {images.length < 3 && (
-                    <div className="flex flex-wrap gap-2.5">
-                      <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-blue-200 bg-white/80 px-4 text-sm font-semibold text-blue-700 transition-colors hover:bg-blue-50">
-                        <ImagePlus className="h-4 w-4" aria-hidden="true" />
-                        <span>Choose Images</span>
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp"
-                          multiple
-                          onChange={handlePickImages}
-                          className="sr-only"
-                        />
-                      </label>
-                      <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-blue-200 bg-white/80 px-4 text-sm font-semibold text-blue-700 transition-colors hover:bg-blue-50 sm:hidden">
-                        <Camera className="h-4 w-4" aria-hidden="true" />
-                        <span>Take Photo</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          capture="environment"
-                          onChange={handlePickImages}
-                          className="sr-only"
-                        />
-                      </label>
-                    </div>
-                  )}
-
-                  {images.length > 0 && (
-                    <div className="grid grid-cols-3 gap-3 max-w-md">
-                      {images.map((img, idx) => (
-                        <div key={img.previewUrl} className="relative group aspect-square overflow-hidden rounded-2xl border border-white bg-white shadow-sm">
-                          <button
-                            type="button"
-                            onClick={() => setLightboxUrl(img.previewUrl)}
-                            className="h-full w-full"
-                            aria-label="Preview attached image"
-                          >
-                            <img
-                              src={img.previewUrl}
-                              alt={`Attachment ${idx + 1}`}
-                              className="h-full w-full object-cover"
-                            />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveImage(idx)}
-                            aria-label="Remove image"
-                            className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-slate-900/70 text-white hover:bg-rose-600"
-                          >
-                            <X className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                {/* Image Attachments (Camera or Gallery, up to 3, compressed) */}
+                <ImagePicker
+                  images={images}
+                  onChange={setImages}
+                  maxImages={3}
+                  disabled={submitting}
+                />
 
                 {/* Custom Audio Recorder */}
                 <AudioRecorder key={recorderKey} onAudioChange={setAudioFile} disabled={submitting} />
@@ -844,28 +749,32 @@ export default function StudentDoubtsPage() {
 
                         {msg.images?.length > 0 && (
                           <div className="grid grid-cols-2 gap-2 pt-1">
-                            {msg.images.map((url) => (
-                              <button
-                                key={url}
-                                type="button"
-                                onClick={() => setLightboxUrl(resolveAssetUrl(url))}
-                                className="overflow-hidden rounded-xl border border-white/40 bg-white"
-                              >
-                                <img
-                                  src={resolveAssetUrl(url)}
-                                  alt="Doubt attachment"
-                                  loading="lazy"
-                                  className="h-28 w-full object-cover"
-                                />
-                              </button>
-                            ))}
+                            {msg.images.map((item, i) => {
+                              const thumb = optimizedUrl(item, { w: 400 });
+                              const full = optimizedUrl(item, { w: 1200 });
+                              return (
+                                <button
+                                  key={full || i}
+                                  type="button"
+                                  onClick={() => setLightboxUrl(full)}
+                                  className="overflow-hidden rounded-xl border border-white/40 bg-white"
+                                >
+                                  <img
+                                    src={thumb}
+                                    alt="Doubt attachment"
+                                    loading="lazy"
+                                    className="h-28 w-full object-cover"
+                                  />
+                                </button>
+                              );
+                            })}
                           </div>
                         )}
 
-                        {msg.audioUrl && (
+                        {(msg.audio?.url || msg.audioUrl) && (
                           <audio
                             controls
-                            src={resolveAssetUrl(msg.audioUrl)}
+                            src={getMediaUrl(msg.audio?.url || msg.audioUrl)}
                             className="w-full h-9 mt-1"
                             aria-label="Audio message"
                           />

@@ -131,14 +131,31 @@ export const replyTeacherDoubt = asyncHandler(async (req, res) => {
     throw new AppError('Please provide a text reply, image, voice note, or reference link.', 400);
   }
 
-  const savedImages = await storageService.saveFiles(imageFiles, 'doubts');
-  const savedAudio = audioFile ? await storageService.saveFile(audioFile, 'doubts') : null;
+  const savedImages = await storageService.saveFiles(imageFiles, 'doubts/images');
+  const savedAudio = audioFile ? await storageService.saveFile(audioFile, 'doubts/audio') : null;
+
+  const imageMeta = savedImages.map((f) => ({
+    url: f.url,
+    publicId: f.publicId,
+    resourceType: f.resourceType || 'image',
+    bytes: f.bytes || f.size || 0,
+    name: f.name || '',
+  }));
+  const audioMeta = savedAudio
+    ? {
+        url: savedAudio.url,
+        publicId: savedAudio.publicId,
+        resourceType: savedAudio.resourceType || 'video',
+        bytes: savedAudio.bytes || savedAudio.size || 0,
+      }
+    : { url: '', publicId: '', resourceType: 'video', bytes: 0 };
 
   doubt.messages.push({
     sender: 'teacher',
     text,
-    images: savedImages.map((i) => i.url),
+    images: imageMeta,
     audioUrl: savedAudio?.url || '',
+    audio: audioMeta,
     link,
     createdAt: new Date(),
   });
@@ -237,6 +254,15 @@ export const createTeacherNotice = asyncHandler(async (req, res) => {
     isImportant,
     attachmentUrl: savedAttachment?.url || '',
     attachmentName: savedAttachment?.name || '',
+    attachment: savedAttachment
+      ? {
+          url: savedAttachment.url,
+          publicId: savedAttachment.publicId,
+          resourceType: savedAttachment.resourceType || 'raw',
+          bytes: savedAttachment.bytes || savedAttachment.size || 0,
+          name: savedAttachment.name || '',
+        }
+      : { url: '', publicId: '', resourceType: 'raw', bytes: 0, name: '' },
     createdBy: req.user._id,
   });
 
@@ -336,7 +362,11 @@ export const updateTeacherNotice = asyncHandler(async (req, res) => {
 export const deleteTeacherNotice = asyncHandler(async (req, res) => {
   const notice = await Notice.findByIdAndDelete(req.params.id);
   if (!notice) throw new AppError('Notice not found.', 404);
-  if (notice.attachmentUrl) await storageService.deleteFile(notice.attachmentUrl);
+  if (notice.attachment?.publicId) {
+    void storageService.delete(notice.attachment.publicId, notice.attachment.resourceType || 'raw');
+  } else if (notice.attachmentUrl) {
+    void storageService.deleteFile(notice.attachmentUrl);
+  }
 
   return sendSuccess(res, {
     statusCode: 200,
@@ -381,6 +411,15 @@ export const createTeacherNote = asyncHandler(async (req, res) => {
     fileType,
     fileUrl: saved?.url || '',
     fileName: saved?.name || '',
+    file: saved
+      ? {
+          url: saved.url,
+          publicId: saved.publicId,
+          resourceType: saved.resourceType || (fileType === 'pdf' ? 'raw' : 'image'),
+          bytes: saved.bytes || saved.size || 0,
+          name: saved.name || '',
+        }
+      : { url: '', publicId: '', resourceType: 'raw', bytes: 0, name: '' },
     externalLink: fileType === 'link' ? externalLink : '',
   });
 
@@ -394,7 +433,11 @@ export const createTeacherNote = asyncHandler(async (req, res) => {
 export const deleteTeacherNote = asyncHandler(async (req, res) => {
   const note = await Note.findByIdAndDelete(req.params.id);
   if (!note) throw new AppError('Study material not found.', 404);
-  if (note.fileUrl) await storageService.deleteFile(note.fileUrl);
+  if (note.file?.publicId) {
+    void storageService.delete(note.file.publicId, note.file.resourceType || 'raw');
+  } else if (note.fileUrl) {
+    void storageService.deleteFile(note.fileUrl);
+  }
 
   return sendSuccess(res, {
     statusCode: 200,
@@ -443,6 +486,15 @@ export const createTeacherHomework = asyncHandler(async (req, res) => {
     maxMarks: Number(maxMarks) || 10,
     attachmentUrl: saved?.url || '',
     attachmentName: saved?.name || '',
+    attachment: saved
+      ? {
+          url: saved.url,
+          publicId: saved.publicId,
+          resourceType: saved.resourceType || 'raw',
+          bytes: saved.bytes || saved.size || 0,
+          name: saved.name || '',
+        }
+      : { url: '', publicId: '', resourceType: 'raw', bytes: 0, name: '' },
   });
 
   const students = await Student.find({
@@ -517,7 +569,11 @@ export const reviewHomeworkSubmission = asyncHandler(async (req, res) => {
 export const deleteTeacherHomework = asyncHandler(async (req, res) => {
   const hw = await Homework.findByIdAndDelete(req.params.id);
   if (!hw) throw new AppError('Homework not found.', 404);
-  if (hw.attachmentUrl) await storageService.deleteFile(hw.attachmentUrl);
+  if (hw.attachment?.publicId) {
+    void storageService.delete(hw.attachment.publicId, hw.attachment.resourceType || 'raw');
+  } else if (hw.attachmentUrl) {
+    void storageService.deleteFile(hw.attachmentUrl);
+  }
   await HomeworkSubmission.deleteMany({ homework: hw._id });
 
   return sendSuccess(res, {
