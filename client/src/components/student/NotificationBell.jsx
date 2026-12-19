@@ -100,9 +100,9 @@ export default function NotificationBell() {
         onClick={handleToggle}
         aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
         aria-expanded={open}
-        className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-white/70 bg-white/75 text-slate-700 shadow-sm transition-colors hover:bg-blue-50 hover:text-blue-700"
+        className="student-bell-btn relative flex h-11 w-11 items-center justify-center rounded-xl border border-white/70 bg-white/75 text-slate-700 shadow-sm transition-all duration-200 hover:bg-blue-50 hover:text-blue-700 active:scale-95"
       >
-        <Bell className="h-5 w-5" aria-hidden="true" />
+        <Bell className="student-bell-icon h-5 w-5" aria-hidden="true" />
         {unreadCount > 0 && (
           <span className="absolute -top-1 -right-1 flex min-h-[20px] min-w-[20px] items-center justify-center rounded-full bg-blue-600 px-1 text-[10px] font-bold text-white ring-2 ring-white">
             {unreadCount > 99 ? '99+' : unreadCount}

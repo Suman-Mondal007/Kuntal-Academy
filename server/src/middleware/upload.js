@@ -59,7 +59,7 @@ export const uploadDoubtMedia = multer({
 
 export const uploadProfilePhoto = createUploadMiddleware({
   allowedMimes: IMAGE_MIMES,
-  maxFileSize: 5 * 1024 * 1024,
+  maxFileSize: 2 * 1024 * 1024,
 }).single('photo');
 
 export const uploadStudyMaterial = createUploadMiddleware({

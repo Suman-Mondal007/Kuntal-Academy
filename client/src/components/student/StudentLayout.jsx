@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import {
+  ArrowUp,
   Bell,
   BookOpenCheck,
   CalendarDays,
@@ -17,16 +18,20 @@ import {
   MoreHorizontal,
   Settings,
   Trophy,
+  User,
   Wallet,
   X,
 } from 'lucide-react';
 import { Avatar, Badge, Button, ConfirmDialog, Logo, Modal } from '../ui';
+import PortalControls, { ThemePreferencesSection } from '../ui/PortalControls';
 import NotificationBell from './NotificationBell';
 import { useAuth } from '../../context/AuthContext';
 import { cn } from '../../utils/cn';
+import { EASE_OUT, TAP_SPRING } from '../../utils/studentMotion';
 
 export const STUDENT_NAV_ITEMS = [
   { to: '/student', label: 'Dashboard', shortLabel: 'Home', icon: LayoutDashboard, end: true },
+  { to: '/student/profile', label: 'My Profile', shortLabel: 'Profile', icon: User },
   { to: '/student/classes', label: 'Class Schedule', shortLabel: 'Classes', icon: CalendarDays },
   { to: '/student/doubts', label: 'Doubts', shortLabel: 'Doubts', icon: HelpCircle },
   { to: '/student/notes', label: 'Notes', shortLabel: 'Notes', icon: FileText },
@@ -51,6 +56,7 @@ export default function StudentLayout() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [showBackToTop, setShowBackToTop] = useState(false);
 
   const primaryMobileItems = useMemo(
     () => STUDENT_NAV_ITEMS.filter((item) => MOBILE_PRIMARY_PATHS.includes(item.to)),
@@ -60,6 +66,32 @@ export default function StudentLayout() {
     () => STUDENT_NAV_ITEMS.filter((item) => !MOBILE_PRIMARY_PATHS.includes(item.to)),
     []
   );
+
+  // Smooth scroll to top on every route change
+  useEffect(() => {
+    window.scrollTo({
+      top: 0,
+      left: 0,
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+    });
+  }, [location.pathname, prefersReducedMotion]);
+
+  // Show/hide floating back-to-top button after 300px scroll
+  useEffect(() => {
+    const onScroll = () => {
+      setShowBackToTop(window.scrollY > 300);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const handleBackToTop = () => {
+    window.scrollTo({
+      top: 0,
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+    });
+  };
 
   const activeItem = useMemo(() => {
     if (location.pathname === '/student' || location.pathname === '/student/') {
@@ -88,7 +120,7 @@ export default function StudentLayout() {
   if (!user) return null;
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden flex flex-col lg:flex-row">
+    <div className="student-portal min-h-screen w-full overflow-x-hidden flex flex-col lg:flex-row">
       {/* Desktop Left Glass Sidebar */}
       <aside
         aria-label="Student portal navigation"
@@ -111,7 +143,7 @@ export default function StudentLayout() {
             type="button"
             onClick={() => setCollapsed((prev) => !prev)}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/70 bg-white/70 text-slate-600 shadow-sm transition-colors hover:bg-blue-50 hover:text-blue-700"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/70 bg-white/70 text-slate-600 shadow-sm transition-all duration-200 hover:bg-blue-50 hover:text-blue-700 active:scale-95"
           >
             {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
           </button>
@@ -129,14 +161,23 @@ export default function StudentLayout() {
                 title={collapsed ? item.label : undefined}
                 className={({ isActive }) =>
                   cn(
-                    'relative flex min-h-[44px] items-center rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors',
+                    'group relative flex min-h-[44px] items-center overflow-hidden rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors duration-200',
                     collapsed ? 'justify-center' : 'gap-3',
-                    isActive ? 'text-blue-700' : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
+                    isActive ? 'text-blue-700' : 'text-slate-600 hover:text-slate-900'
                   )
                 }
               >
                 {({ isActive }) => (
                   <>
+                    {/* Sliding hover highlight */}
+                    {!isActive && (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 -z-10 -translate-x-2 rounded-xl bg-blue-50/85 opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100"
+                      />
+                    )}
+
+                    {/* Active layoutId pill */}
                     {isActive && (
                       <motion.span
                         layoutId="student-sidebar-active"
@@ -148,7 +189,11 @@ export default function StudentLayout() {
                         className="absolute inset-0 -z-10 rounded-xl bg-blue-100/90 ring-1 ring-blue-200/80 shadow-sm"
                       />
                     )}
-                    <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+
+                    <Icon
+                      className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
                     {!collapsed && <span className="truncate">{item.label}</span>}
                   </>
                 )}
@@ -157,22 +202,26 @@ export default function StudentLayout() {
           })}
         </nav>
 
-        {/* Mini Profile Footer */}
+        {/* Mini Profile Footer -> links to /student/profile */}
         <div className="border-t border-white/60 p-3">
-          <div
+          <Link
+            to="/student/profile"
+            title={collapsed ? 'My Profile' : undefined}
             className={cn(
-              'flex items-center rounded-2xl bg-white/70 border border-white/80 p-2.5',
+              'student-tile-hover flex items-center rounded-2xl bg-white/70 border border-white/80 p-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
               collapsed ? 'justify-center' : 'gap-3'
             )}
           >
-            <Avatar name={user.name} src={user.profilePhotoUrl || undefined} size="sm" />
+            <div className="student-avatar-glow rounded-full shrink-0">
+              <Avatar name={user.name} src={user.profilePhotoUrl || undefined} size="sm" />
+            </div>
             {!collapsed && (
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold text-slate-800">{user.name}</p>
                 <p className="truncate text-xs font-medium text-blue-600">Class {user.class}</p>
               </div>
             )}
-          </div>
+          </Link>
         </div>
       </aside>
 
@@ -193,37 +242,43 @@ export default function StudentLayout() {
             </div>
           </div>
 
-          {/* Right Actions: Bell, Settings, Logout, Mobile Avatar */}
+          {/* Right Actions: Font Size, Theme Toggle, Bell, Settings, Logout, Mobile Avatar */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <PortalControls />
             <NotificationBell />
 
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}
               aria-label="Open settings"
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/70 bg-white/75 text-slate-700 shadow-sm transition-colors hover:bg-blue-50 hover:text-blue-700"
+              className="group flex h-11 w-11 items-center justify-center rounded-xl border border-white/70 bg-white/75 text-slate-700 shadow-sm transition-all duration-200 hover:bg-blue-50 hover:text-blue-700 active:scale-95"
             >
-              <Settings className="h-5 w-5" aria-hidden="true" />
+              <Settings
+                className="h-5 w-5 transition-transform duration-300 group-hover:rotate-90"
+                aria-hidden="true"
+              />
             </button>
 
             <button
               type="button"
               onClick={() => setLogoutOpen(true)}
               aria-label="Logout"
-              className="flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-xl border border-blue-200/80 bg-white/70 px-2.5 sm:px-3.5 text-sm font-semibold text-blue-700 shadow-sm transition-colors hover:bg-blue-50"
+              className="group flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-xl border border-blue-200/80 bg-white/70 px-2.5 sm:px-3.5 text-sm font-semibold text-blue-700 shadow-sm transition-all duration-200 hover:bg-blue-50 active:scale-95"
             >
-              <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <LogOut
+                className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
               <span className="hidden sm:inline">Logout</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => navigate('/student')}
-              aria-label="Student profile"
-              className="hidden sm:flex lg:hidden rounded-full focus-visible:ring-2 focus-visible:ring-blue-500"
+            <Link
+              to="/student/profile"
+              aria-label="Open my profile"
+              className="student-avatar-glow flex lg:hidden rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
               <Avatar name={user.name} src={user.profilePhotoUrl || undefined} size="sm" />
-            </button>
+            </Link>
           </div>
         </header>
 
@@ -232,16 +287,36 @@ export default function StudentLayout() {
           <AnimatePresence mode="wait">
             <motion.div
               key={location.pathname}
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
-              transition={{ duration: 0.2, ease: 'easeOut' }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+              transition={{ duration: 0.22, ease: EASE_OUT }}
             >
               <Outlet />
             </motion.div>
           </AnimatePresence>
         </main>
       </div>
+
+      {/* Floating Back-to-Top Glass Button */}
+      <AnimatePresence>
+        {showBackToTop && (
+          <motion.button
+            type="button"
+            onClick={handleBackToTop}
+            aria-label="Back to top"
+            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.8, y: 10 }}
+            animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.8, y: 10 }}
+            transition={{ duration: 0.2, ease: EASE_OUT }}
+            whileHover={prefersReducedMotion ? undefined : { y: -2, scale: 1.05 }}
+            whileTap={prefersReducedMotion ? undefined : { scale: 0.92 }}
+            className="glass-card-strong fixed bottom-24 right-4 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-blue-200/80 text-blue-700 shadow-glass-lg hover:bg-white lg:bottom-6 lg:right-6"
+          >
+            <ArrowUp className="h-5 w-5" aria-hidden="true" />
+          </motion.button>
+        )}
+      </AnimatePresence>
 
       {/* Mobile Bottom Tab Bar (5 items: Dashboard, Doubts, Notes, Tests, More) */}
       <nav
@@ -257,23 +332,34 @@ export default function StudentLayout() {
                 key={item.to}
                 to={item.to}
                 end={item.end}
-                className={({ isActive }) =>
-                  cn(
-                    'flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-semibold transition-colors',
-                    isActive
-                      ? 'bg-blue-100/90 text-blue-700'
-                      : 'text-slate-500 hover:text-slate-800'
-                  )
-                }
+                className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
-                <Icon className="h-5 w-5" aria-hidden="true" />
-                <span className="truncate max-w-full">{item.shortLabel}</span>
+                {({ isActive }) => (
+                  <motion.div
+                    whileTap={prefersReducedMotion ? undefined : { scale: 0.92 }}
+                    transition={TAP_SPRING}
+                    className={cn(
+                      'flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-semibold transition-colors',
+                      isActive
+                        ? 'bg-blue-100/90 text-blue-700'
+                        : 'text-slate-500 active:bg-blue-50/70 hover:text-slate-800'
+                    )}
+                  >
+                    <Icon
+                      className={cn('h-5 w-5', isActive && 'student-tab-bounce')}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate max-w-full">{item.shortLabel}</span>
+                  </motion.div>
+                )}
               </NavLink>
             );
           })}
 
-          <button
+          <motion.button
             type="button"
+            whileTap={prefersReducedMotion ? undefined : { scale: 0.92 }}
+            transition={TAP_SPRING}
             onClick={() => setMoreOpen(true)}
             aria-expanded={moreOpen}
             aria-label="More navigation options"
@@ -281,12 +367,15 @@ export default function StudentLayout() {
               'flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-semibold transition-colors',
               isMoreActive || moreOpen
                 ? 'bg-blue-100/90 text-blue-700'
-                : 'text-slate-500 hover:text-slate-800'
+                : 'text-slate-500 active:bg-blue-50/70 hover:text-slate-800'
             )}
           >
-            <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+            <MoreHorizontal
+              className={cn('h-5 w-5', (isMoreActive || moreOpen) && 'student-tab-bounce')}
+              aria-hidden="true"
+            />
             <span>More</span>
-          </button>
+          </motion.button>
         </div>
       </nav>
 
@@ -315,18 +404,24 @@ export default function StudentLayout() {
             >
               <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-slate-300/80" />
               <div className="mb-4 flex items-center justify-between">
-                <div className="flex items-center gap-3 min-w-0">
-                  <Avatar name={user.name} src={user.profilePhotoUrl || undefined} size="sm" />
+                <Link
+                  to="/student/profile"
+                  onClick={() => setMoreOpen(false)}
+                  className="flex items-center gap-3 min-w-0 rounded-xl pr-2"
+                >
+                  <div className="student-avatar-glow rounded-full shrink-0">
+                    <Avatar name={user.name} src={user.profilePhotoUrl || undefined} size="sm" />
+                  </div>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-bold text-slate-800">{user.name}</p>
                     <p className="text-xs font-medium text-blue-600">Class {user.class}</p>
                   </div>
-                </div>
+                </Link>
                 <button
                   type="button"
                   onClick={() => setMoreOpen(false)}
                   aria-label="Close menu"
-                  className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-200/60"
+                  className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-200/60 active:scale-95"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -342,10 +437,10 @@ export default function StudentLayout() {
                       onClick={() => setMoreOpen(false)}
                       className={({ isActive }) =>
                         cn(
-                          'flex min-h-[52px] items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 text-sm font-semibold transition-colors',
+                          'student-tile-hover flex min-h-[52px] items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 text-sm font-semibold transition-colors',
                           isActive
                             ? 'border-blue-200 bg-blue-100/90 text-blue-700'
-                            : 'border-white/70 bg-white/70 text-slate-700 hover:bg-blue-50'
+                            : 'border-white/70 bg-white/70 text-slate-700 active:bg-blue-50 hover:bg-blue-50'
                         )
                       }
                     >
@@ -374,34 +469,29 @@ export default function StudentLayout() {
         )}
       </AnimatePresence>
 
-      {/* Settings Placeholder Modal */}
+      {/* Settings Modal with Preferences */}
       <Modal
         isOpen={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         title="Student Settings"
-        subtitle="Account settings & preferences."
+        subtitle="Appearance, text size & account preferences."
         size="sm"
       >
-        <div className="space-y-4">
-          <div className="rounded-2xl border border-blue-100 bg-blue-50/50 p-5 text-center">
-            <Settings className="mx-auto h-8 w-8 text-blue-500 mb-2" aria-hidden="true" />
-            <p className="text-sm font-bold text-slate-800">Coming soon</p>
-            <p className="mt-1 text-xs text-slate-500">
-              Profile updates, password changes, change requests, and notification toggles will be
-              available here soon.
-            </p>
+        <div className="space-y-5">
+          <ThemePreferencesSection />
+          <div className="border-t border-slate-200/70 pt-4">
+            <Button
+              variant="danger"
+              fullWidth
+              icon={LogOut}
+              onClick={() => {
+                setSettingsOpen(false);
+                setLogoutOpen(true);
+              }}
+            >
+              Logout
+            </Button>
           </div>
-          <Button
-            variant="danger"
-            fullWidth
-            icon={LogOut}
-            onClick={() => {
-              setSettingsOpen(false);
-              setLogoutOpen(true);
-            }}
-          >
-            Logout
-          </Button>
         </div>
       </Modal>
 

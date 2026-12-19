@@ -16,6 +16,31 @@
       rel="stylesheet"
     />
     <title>Sahitya Bhavan — Personalised Coaching (Class 1 to 10)</title>
+    <script>
+      (function () {
+        try {
+          var path = window.location.pathname || '';
+          var inPortal = path.indexOf('/student') === 0 || path.indexOf('/teacher') === 0;
+          var fs = Number(localStorage.getItem('sb_font_size'));
+          if (fs === 14 || fs === 16 || fs === 18) {
+            document.documentElement.style.fontSize = fs + 'px';
+          }
+          if (inPortal) {
+            var theme = localStorage.getItem('sb_theme') || 'light';
+            var isDark =
+              theme === 'dark' ||
+              (theme === 'system' &&
+                window.matchMedia &&
+                window.matchMedia('(prefers-color-scheme: dark)').matches);
+            if (isDark) {
+              document.documentElement.classList.add('dark');
+            }
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body class="antialiased selection:bg-blue-500/20 selection:text-blue-900">
     <div id="root"></div>

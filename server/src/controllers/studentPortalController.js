@@ -155,10 +155,13 @@ export const getStudentDashboard = asyncHandler(async (req, res) => {
 });
 
 export const updateStudentProfile = asyncHandler(async (req, res) => {
-  const { mobile, altMobile, address, schoolName } = req.body;
+  const { dob, gender, motherName, mobile, altMobile, address, schoolName } = req.body;
   const student = await Student.findById(req.user._id);
   if (!student) throw new AppError('Student not found.', 404);
 
+  if (dob !== undefined) student.dob = new Date(dob);
+  if (gender !== undefined) student.gender = gender;
+  if (motherName !== undefined) student.motherName = motherName || '';
   student.mobile = mobile;
   student.altMobile = altMobile || '';
   student.address = address;

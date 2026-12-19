@@ -30,7 +30,7 @@ export default function StatCard({
         hover={Boolean(onClick)}
         padding="p-5"
         className={cn(
-          'flex items-center justify-between gap-4 transition-all',
+          'student-stat-card student-glass-hover flex items-center justify-between gap-4 transition-all',
           active && 'ring-2 ring-blue-500 bg-white/85'
         )}
       >
@@ -42,7 +42,7 @@ export default function StatCard({
         {Icon && (
           <div
             className={cn(
-              'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ring-1',
+              'student-stat-icon flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ring-1',
               TONES[tone] || TONES.blue
             )}
           >

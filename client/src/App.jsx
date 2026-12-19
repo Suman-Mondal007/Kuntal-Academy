@@ -4,6 +4,7 @@ import { Toaster } from 'react-hot-toast';
 import { MotionConfig } from 'framer-motion';
 import { AnimatedBackground, ErrorBoundary, SkeletonCard } from './components/ui';
 import { AuthProvider } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import LandingPage from './pages/LandingPage';
 import StudentSignupPage from './pages/StudentSignupPage';
@@ -12,6 +13,7 @@ import NotFoundPage from './pages/NotFoundPage';
 
 const StudentLayout = lazy(() => import('./components/student/StudentLayout'));
 const StudentDashboard = lazy(() => import('./pages/student/StudentDashboard'));
+const StudentProfilePage = lazy(() => import('./pages/student/StudentProfilePage'));
 const StudentComingSoon = lazy(() => import('./pages/student/StudentComingSoon'));
 const StudentNoticesPage = lazy(() => import('./pages/student/StudentNoticesPage'));
 const StudentDoubtsPage = lazy(() => import('./pages/student/StudentDoubtsPage'));
@@ -31,6 +33,7 @@ export default function App() {
       <MotionConfig reducedMotion="user">
         <AuthProvider>
           <BrowserRouter>
+            <ThemeProvider>
             <AnimatedBackground />
             <Toaster
               position="top-center"
@@ -66,6 +69,14 @@ export default function App() {
                   element={
                     <Suspense fallback={<StudentRouteFallback />}>
                       <StudentDashboard />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="profile"
+                  element={
+                    <Suspense fallback={<StudentRouteFallback />}>
+                      <StudentProfilePage />
                     </Suspense>
                   }
                 />
@@ -180,6 +191,7 @@ export default function App() {
               />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
+            </ThemeProvider>
           </BrowserRouter>
         </AuthProvider>
       </MotionConfig>

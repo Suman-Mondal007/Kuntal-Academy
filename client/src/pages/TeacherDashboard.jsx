@@ -47,6 +47,7 @@ import {
 } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { api, getErrorMessage } from '../services/api';
+import PortalControls, { ThemePreferencesSection } from '../components/ui/PortalControls';
 import TeacherNoticesPanel from '../components/teacher/TeacherNoticesPanel';
 import TeacherDoubtsPanel from '../components/teacher/TeacherDoubtsPanel';
 
@@ -299,6 +300,7 @@ export default function TeacherDashboard() {
               Notices
             </Button>
             <Badge variant="indigo">Teacher Portal</Badge>
+            <PortalControls />
             <Button
               variant="secondary"
               size="sm"
@@ -1029,6 +1031,9 @@ export default function TeacherDashboard() {
             </Button>
           </div>
         </form>
+        <div className="mt-5 border-t border-slate-200/70 pt-4">
+          <ThemePreferencesSection />
+        </div>
       </Modal>
 
       {/* DELETE CONFIRM DIALOG */}

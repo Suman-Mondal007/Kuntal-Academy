@@ -7,31 +7,50 @@ export const idParamSchema = z.object({
   id: z.string().regex(objectIdRegex, 'Invalid identifier.'),
 });
 
-export const updateProfileSchema = z.object({
-  mobile: z
-    .string()
-    .trim()
-    .regex(indianMobileRegex, 'Enter a valid 10-digit Indian mobile number.'),
-  altMobile: z
-    .string()
-    .trim()
-    .optional()
-    .default('')
-    .refine(
-      (val) => val === '' || indianMobileRegex.test(val),
-      'Alternate mobile must be a valid 10-digit Indian mobile number.'
-    ),
-  address: z
-    .string()
-    .trim()
-    .min(5, 'Please enter your complete residential address.')
-    .max(400, 'Address is too long.'),
-  schoolName: z
-    .string()
-    .trim()
-    .min(2, 'School name is required.')
-    .max(150, 'School name is too long.'),
-});
+export const updateProfileSchema = z
+  .object({
+    dob: z
+      .string()
+      .trim()
+      .refine((val) => {
+        const d = new Date(val);
+        return !Number.isNaN(d.getTime()) && d < new Date() && d.getFullYear() >= 1995;
+      }, 'Please enter a valid date of birth.')
+      .optional(),
+    gender: z.enum(['Male', 'Female', 'Other']).optional(),
+    motherName: z
+      .string()
+      .trim()
+      .max(100, "Mother's name is too long.")
+      .optional()
+      .default(''),
+    mobile: z
+      .string()
+      .trim()
+      .regex(indianMobileRegex, 'Enter a valid 10-digit Indian mobile number.'),
+    altMobile: z
+      .string()
+      .trim()
+      .optional()
+      .default('')
+      .refine(
+        (val) => val === '' || indianMobileRegex.test(val),
+        'Alternate mobile must be a valid 10-digit Indian mobile number.'
+      ),
+    address: z
+      .string()
+      .trim()
+      .min(5, 'Please enter your complete residential address.')
+      .max(400, 'Address is too long.'),
+    schoolName: z
+      .string()
+      .trim()
+      .min(2, 'School name is required.')
+      .max(150, 'School name is too long.'),
+  })
+  .strict({
+    message: 'Locked profile fields cannot be modified directly. Contact your teacher.',
+  });
 
 export const changeStudentPasswordSchema = z
   .object({

@@ -72,8 +72,19 @@ export const teacherProfile = {
   ],
   contact: {
     phone: '+91 98300 00000',
+    whatsapp: '919830000000',
     email: 'contact@sahityabhavan.in',
     address: '14B Vidyasagar Lane, Kolkata – 700009',
     timings: 'Mon – Sat: 3:30 PM – 8:00 PM',
+    doubtClearingHours: 'Mon – Sat, 5:00 PM – 8:00 PM',
+    officeHours: 'Mon – Sat, 3:30 PM – 8:00 PM',
+    // Structured hours in Asia/Kolkata (0=Sun, 1=Mon ... 6=Sat) for live availability badge
+    availabilitySchedule: {
+      days: [1, 2, 3, 4, 5, 6],
+      startHour: 17, // 5:00 PM IST
+      startMinute: 0,
+      endHour: 20, // 8:00 PM IST
+      endMinute: 0,
+    },
   },
 };
