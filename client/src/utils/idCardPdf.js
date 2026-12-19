@@ -20,14 +20,24 @@ function getAcademicYear() {
   return `${year - 1}–${String(year).slice(-2)}`;
 }
 
+function detectImageFormat(dataUrl) {
+  if (!dataUrl || typeof dataUrl !== 'string') return 'JPEG';
+  if (dataUrl.startsWith('data:image/png')) return 'PNG';
+  if (dataUrl.startsWith('data:image/webp')) return 'WEBP';
+  return 'JPEG';
+}
+
 async function fetchImageAsDataUrl(url) {
+  if (!url) return null;
+  if (url.startsWith('data:image/')) return url;
+
   try {
-    const res = await fetch(url, { credentials: 'include' });
+    const res = await fetch(url, { mode: 'cors' });
     if (!res.ok) return null;
     const blob = await res.blob();
     return await new Promise((resolve) => {
       const reader = new FileReader();
-      reader.onloadend = () => resolve(reader.result);
+      reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : null);
       reader.onerror = () => resolve(null);
       reader.readAsDataURL(blob);
     });
@@ -74,10 +84,16 @@ export async function generateStudentIdCardPdf(student) {
     align: 'center',
   });
 
-  // Load photo & QR in parallel (CORS-safe blob/dataURL fetch for Cloudinary URLs)
-  const rawPhotoUrl = student.photo?.url || student.profilePhotoUrl || '';
+  // Load photo & QR in parallel (prefer pre-fetched data URL from StudentProfilePage)
+  const rawPhotoUrl = student.photoDataUrl || student.photo?.url || student.profilePhotoUrl || '';
+  const resolvedPhotoUrl = rawPhotoUrl.startsWith('data:image/')
+    ? rawPhotoUrl
+    : rawPhotoUrl
+    ? resolveAssetUrl(rawPhotoUrl)
+    : '';
+
   const [photoDataUrl, qrDataUrl] = await Promise.all([
-    rawPhotoUrl ? fetchImageAsDataUrl(resolveAssetUrl(rawPhotoUrl)) : null,
+    resolvedPhotoUrl ? fetchImageAsDataUrl(resolvedPhotoUrl) : null,
     QRCode.toDataURL(
       JSON.stringify({ id: idNumber, name: student.name, class: student.class }),
       { width: 220, margin: 1, color: { dark: '#1E293B', light: '#FFFFFF' } }
@@ -124,7 +140,7 @@ export async function generateStudentIdCardPdf(student) {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(5.5);
   doc.setTextColor(219, 234, 254);
-  doc.text('STUDENT IDENTITY CARD  ·  CLASSES 1–10', cardX + 14, frontY + 11);
+  doc.text('STUDENT IDENTITY CARD  ·  CLASSES 1–12', cardX + 14, frontY + 11);
 
   // Academic year pill
   doc.setFillColor(255, 255, 255);
@@ -145,7 +161,7 @@ export async function generateStudentIdCardPdf(student) {
 
   if (photoDataUrl) {
     try {
-      const imgFormat = photoDataUrl.startsWith('data:image/png') ? 'PNG' : 'JPEG';
+      const imgFormat = detectImageFormat(photoDataUrl);
       doc.addImage(photoDataUrl, imgFormat, photoX + 0.4, photoY + 0.4, photoW - 0.8, photoH - 0.8);
     } catch {
       doc.setFont('helvetica', 'bold');
