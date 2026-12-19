@@ -69,10 +69,21 @@ import {
   remindMonthlyFeesSchema,
   sendMonthlyFeeReminders,
   triggerGenerateMonthlyFees,
+  updateBillingStartSchema,
   updatePaymentSettingsSchema,
+  updateStudentBillingStartMonth,
   updateTeacherMonthlyFeeStatus,
   updateTeacherPaymentSettings,
 } from '../../controllers/feesController.js';
+import {
+  deleteTeacherFeedback,
+  getTeacherFeedbackStats,
+  listTeacherFeedback,
+  replyFeedbackSchema,
+  replyTeacherFeedback,
+  updateFeedbackSchema,
+  updateTeacherFeedback,
+} from '../../controllers/feedbackController.js';
 import { protectAuth, protectTeacher } from '../../middleware/auth.js';
 import { uploadLimiter } from '../../middleware/rateLimiters.js';
 import { uploadDoubtMedia, uploadQrImage, uploadStudyMaterial } from '../../middleware/upload.js';
@@ -129,6 +140,11 @@ router.post(
 );
 
 router.patch('/students/bulk', validate({ body: bulkActionSchema }), bulkUpdateStudents);
+router.patch(
+  '/students/:id/billing-start',
+  validate({ params: studentIdParamSchema, body: updateBillingStartSchema }),
+  updateStudentBillingStartMonth
+);
 router.patch('/students/:id/approve', validate({ params: studentIdParamSchema }), approveStudent);
 router.patch('/students/:id/reject', validate({ params: studentIdParamSchema }), rejectStudent);
 
@@ -299,5 +315,20 @@ router.patch(
   validate({ params: studentIdParamSchema, body: reviewChangeRequestSchema }),
   reviewTeacherChangeRequest
 );
+
+// Feedback Inbox
+router.get('/feedback/stats', getTeacherFeedbackStats);
+router.get('/feedback', listTeacherFeedback);
+router.patch(
+  '/feedback/:id',
+  validate({ params: studentIdParamSchema, body: updateFeedbackSchema }),
+  updateTeacherFeedback
+);
+router.post(
+  '/feedback/:id/reply',
+  validate({ params: studentIdParamSchema, body: replyFeedbackSchema }),
+  replyTeacherFeedback
+);
+router.delete('/feedback/:id', validate({ params: studentIdParamSchema }), deleteTeacherFeedback);
 
 export default router;

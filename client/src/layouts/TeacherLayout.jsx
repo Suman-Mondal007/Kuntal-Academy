@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import toast from 'react-hot-toast';
@@ -9,6 +9,7 @@ import TeacherHeader from '../components/teacher/TeacherHeader';
 import TeacherBottomNav from '../components/teacher/TeacherBottomNav';
 import { TEACHER_NAV_ITEMS } from '../navigation/teacherNav';
 import { useAuth } from '../context/AuthContext';
+import { ScrollContainerProvider } from '../context/ScrollContainerContext';
 import { teacherApi } from '../services/teacherApi';
 import { EASE_OUT } from '../utils/studentMotion';
 
@@ -24,8 +25,10 @@ export default function TeacherLayout() {
   const [loggingOut, setLoggingOut] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
+  const [unreadFeedbackCount, setUnreadFeedbackCount] = useState(0);
+  const mainRef = useRef(null);
 
-  // Fetch pending admissions badge count
+  // Fetch pending admissions & unread feedback badge counts
   useEffect(() => {
     let active = true;
     const loadStats = () => {
@@ -33,6 +36,12 @@ export default function TeacherLayout() {
         .getStats()
         .then((res) => {
           if (active) setPendingCount(res.data?.data?.pending || 0);
+        })
+        .catch(() => {});
+      teacherApi
+        .getFeedbackStats()
+        .then((res) => {
+          if (active) setUnreadFeedbackCount(res.data?.data?.unreadCount || 0);
         })
         .catch(() => {});
     };
@@ -44,9 +53,11 @@ export default function TeacherLayout() {
     };
   }, [location.pathname]);
 
-  // Smooth scroll to top on route change
+  // Smooth scroll <main> to top on route change
   useEffect(() => {
-    window.scrollTo({
+    const el = mainRef.current;
+    if (!el) return;
+    el.scrollTo({
       top: 0,
       left: 0,
       behavior: prefersReducedMotion ? 'auto' : 'smooth',
@@ -54,11 +65,26 @@ export default function TeacherLayout() {
   }, [location.pathname, prefersReducedMotion]);
 
   useEffect(() => {
-    const onScroll = () => setShowBackToTop(window.scrollY > 300);
-    window.addEventListener('scroll', onScroll, { passive: true });
+    const el = mainRef.current;
+    if (!el) return;
+    const onScroll = () => setShowBackToTop(el.scrollTop > 300);
+    el.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => el.removeEventListener('scroll', onScroll);
   }, []);
+
+  // Lock <main> scroll while bottom sheet or confirm dialog is open
+  useEffect(() => {
+    const el = mainRef.current;
+    if (!el) return;
+    if (moreOpen || logoutOpen) {
+      const prev = el.style.overflowY;
+      el.style.overflowY = 'hidden';
+      return () => {
+        el.style.overflowY = prev;
+      };
+    }
+  }, [moreOpen, logoutOpen]);
 
   const activeItem = useMemo(() => {
     if (location.pathname === '/teacher' || location.pathname === '/teacher/') {
@@ -82,35 +108,43 @@ export default function TeacherLayout() {
     }
   };
 
-  const badges = { pending: pendingCount };
+  const badges = { pending: pendingCount, unreadFeedback: unreadFeedbackCount };
 
   return (
-    <div className="student-portal min-h-screen w-full overflow-x-hidden flex flex-col lg:flex-row">
+    <div className="student-portal h-dvh w-full overflow-hidden flex">
       <TeacherSidebar
         collapsed={collapsed}
         onToggleCollapse={() => setCollapsed((prev) => !prev)}
         badges={badges}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 min-h-0 flex-1 flex-col overflow-hidden">
         <TeacherHeader
           pageTitle={activeItem.label}
           pendingCount={pendingCount}
           onLogoutClick={() => setLogoutOpen(true)}
         />
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-5 pb-28 sm:px-6 sm:pt-7 lg:px-8 lg:pb-10">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={location.pathname}
-              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-              transition={{ duration: 0.22, ease: EASE_OUT }}
-            >
-              <Outlet />
-            </motion.div>
-          </AnimatePresence>
+        <main
+          ref={mainRef}
+          className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-smooth [scrollbar-gutter:stable]"
+          style={{ paddingBottom: 'calc(5rem + env(safe-area-inset-bottom, 0px))' }}
+        >
+          <ScrollContainerProvider scrollRef={mainRef}>
+            <div className="mx-auto w-full max-w-7xl px-4 pt-5 sm:px-6 sm:pt-7 lg:px-8 lg:pb-10">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={location.pathname}
+                  initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                  transition={{ duration: 0.22, ease: EASE_OUT }}
+                >
+                  <Outlet />
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </ScrollContainerProvider>
         </main>
       </div>
 
@@ -120,7 +154,7 @@ export default function TeacherLayout() {
           <motion.button
             type="button"
             onClick={() =>
-              window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' })
+              mainRef.current?.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' })
             }
             aria-label="Back to top"
             initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.8, y: 10 }}

@@ -114,3 +114,28 @@ export const feeProofLimiter = rateLimit({
   },
   handler: rateLimitHandler,
 });
+
+// Student feedback limiter: 3 per day per student
+export const feedbackSubmitLimiter = rateLimit({
+  windowMs: 24 * 60 * 60 * 1000,
+  max: 3,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => `${req.user?._id?.toString() || req.ip}`,
+  message: {
+    message: 'You can submit up to 3 feedbacks per day. Please try again tomorrow.',
+  },
+  handler: rateLimitHandler,
+});
+
+// Public testimonials limiter: 60 per minute per IP
+export const publicTestimonialsLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    message: 'Too many requests. Please try again shortly.',
+  },
+  handler: rateLimitHandler,
+});

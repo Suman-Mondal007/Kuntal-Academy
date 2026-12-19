@@ -99,6 +99,18 @@ export const getStudentDashboard = asyncHandler(async (req, res) => {
     }
     return sum;
   }, 0);
+  const previousDue = monthlyFees.reduce((sum, mf) => {
+    if (mf.month < currentMonthKey && mf.status !== 'paid') {
+      return sum + Math.max(0, (mf.amount || 0) - (mf.paidAmount || 0));
+    }
+    return sum;
+  }, 0);
+  const currentMonthFee = monthlyFees.reduce((sum, mf) => {
+    if (mf.month === currentMonthKey && mf.status !== 'paid') {
+      return sum + Math.max(0, (mf.amount || 0) - (mf.paidAmount || 0));
+    }
+    return sum;
+  }, 0);
   const legacyFeesDue = feeRecords.reduce(
     (sum, rec) => sum + Math.max(0, (rec.amountDue || 0) - (rec.amountPaid || 0)),
     0
@@ -150,6 +162,10 @@ export const getStudentDashboard = asyncHandler(async (req, res) => {
             }
           : null,
         totalFeesDue,
+        previousDue,
+        currentMonthFee,
+        totalPayable: totalFeesDue,
+        billingStartMonth: student.billingStartMonth || '',
       },
       latestNotices,
       todaysClasses,

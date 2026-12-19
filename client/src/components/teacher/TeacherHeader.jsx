@@ -21,7 +21,7 @@ export default function TeacherHeader({
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 sm:h-[72px] items-center justify-between gap-2 border-b border-white/60 bg-white/70 px-3 sm:px-6 lg:px-8 backdrop-blur-xl shadow-[0_4px_24px_rgba(37,99,235,0.05)]">
+    <header className="shrink-0 z-30 flex h-16 sm:h-[72px] items-center justify-between gap-2 border-b border-white/60 bg-white/70 px-3 sm:px-6 lg:px-8 backdrop-blur-xl shadow-[0_4px_24px_rgba(37,99,235,0.05)]">
       {/* Left: Mobile Logo / Desktop Page Title */}
       <div className="flex items-center gap-2.5 min-w-0">
         <div className="lg:hidden">

@@ -18,7 +18,6 @@ import {
 import {
   Badge,
   Button,
-  EmptyState,
   GlassCard,
   Input,
   Modal,
@@ -228,17 +227,6 @@ export default function StudentFeesPage() {
     return map;
   }, [yearOptions, rawBackendMonths, defaultFeeAmount]);
 
-  const payableMonths = useMemo(
-    () =>
-      months.filter(
-        (m) =>
-          m.status === 'unpaid' ||
-          m.status === 'rejected' ||
-          m.status === 'partial'
-      ),
-    [months]
-  );
-
   const selectedMonths = useMemo(
     () => selectedFeeIds.map((id) => allKnownMonths.get(id)).filter(Boolean),
     [selectedFeeIds, allKnownMonths]
@@ -438,33 +426,48 @@ export default function StudentFeesPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 sm:flex sm:gap-5">
-                <div className="rounded-2xl bg-emerald-50/80 px-4 py-3 dark:bg-emerald-500/10">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
-                    Total Paid
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded-2xl bg-blue-50/90 px-4 py-3 ring-1 ring-blue-200/60 dark:bg-blue-500/15 dark:ring-blue-400/20">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-blue-700 dark:text-blue-300">
+                    Total Payable Now
                   </p>
-                  <p className="mt-0.5 text-lg font-extrabold text-emerald-800 dark:text-emerald-200">
-                    ₹{(summary.totalPaid || 0).toLocaleString('en-IN')}
+                  <p className="mt-0.5 text-lg font-extrabold text-blue-800 dark:text-blue-200">
+                    {(summary.totalPayable ?? summary.totalDue ?? 0) > 0
+                      ? `₹${(summary.totalPayable ?? summary.totalDue).toLocaleString('en-IN')}`
+                      : 'All clear'}
                   </p>
                 </div>
-                <div
-                  className={`rounded-2xl px-4 py-3 ${
-                    summary.totalDue > 0
-                      ? 'bg-amber-50/80 dark:bg-amber-500/10'
-                      : 'bg-blue-50/80 dark:bg-blue-500/10'
-                  }`}
-                >
+                <div className="rounded-2xl bg-rose-50/80 px-4 py-3 dark:bg-rose-500/10">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-rose-700 dark:text-rose-300">
+                    Previous Dues
+                  </p>
+                  <p className="mt-0.5 text-lg font-extrabold text-rose-800 dark:text-rose-200">
+                    ₹{(summary.previousDue || 0).toLocaleString('en-IN')}
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-amber-50/80 px-4 py-3 dark:bg-amber-500/10">
                   <p className="text-[11px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">
-                    Current Due
+                    This Month
                   </p>
                   <p className="mt-0.5 text-lg font-extrabold text-amber-800 dark:text-amber-200">
-                    {summary.totalDue > 0
-                      ? `₹${summary.totalDue.toLocaleString('en-IN')}`
-                      : 'All clear'}
+                    ₹{(summary.currentMonthFee || 0).toLocaleString('en-IN')}
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-emerald-50/80 px-4 py-3 dark:bg-emerald-500/10">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
+                    Paid So Far
+                  </p>
+                  <p className="mt-0.5 text-lg font-extrabold text-emerald-800 dark:text-emerald-200">
+                    ₹{(summary.paidTotal ?? summary.totalPaid ?? 0).toLocaleString('en-IN')}
                   </p>
                 </div>
               </div>
             </div>
+            {summary.billingStartMonth && (
+              <p className="mt-3 border-t border-slate-200/60 pt-2.5 text-xs font-medium text-slate-500 dark:border-white/10 dark:text-slate-400">
+                Billing started from <span className="font-bold text-slate-700 dark:text-slate-200">{formatMonthLong(summary.billingStartMonth)}</span>. Unpaid amounts automatically carry forward.
+              </p>
+            )}
           </GlassCard>
 
           {/* Payment Proof History */}

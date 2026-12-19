@@ -3,6 +3,7 @@ import { Student } from '../models/Student.js';
 import { Teacher } from '../models/Teacher.js';
 import { FeeRecord } from '../models/FeeRecord.js';
 import { sendStudentStatusEmail } from '../services/emailService.js';
+import { monthKeyFromDate } from '../services/feeCalculationService.js';
 import { storageService } from '../services/storageService.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -128,6 +129,9 @@ export const approveStudent = asyncHandler(async (req, res) => {
 
   student.status = 'approved';
   student.approvedAt = new Date();
+  if (!student.billingStartMonth) {
+    student.billingStartMonth = monthKeyFromDate(student.approvedAt);
+  }
   await student.save();
 
   void sendStudentStatusEmail({

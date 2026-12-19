@@ -20,6 +20,7 @@ import {
 import { Badge, Button, GlassCard, Logo, Navbar } from '../components/ui';
 import AuthModal from '../components/auth/AuthModal';
 import { teacherProfile } from '../config/teacherProfile';
+import PublicTestimonialsBlock from '../components/landing/PublicTestimonialsBlock';
 import { useAuth } from '../context/AuthContext';
 
 const HIGHLIGHT_ICONS = {
@@ -364,6 +365,8 @@ export default function LandingPage() {
               </motion.div>
             ))}
           </div>
+
+          <PublicTestimonialsBlock />
         </section>
 
         {/* BOTTOM CTA */}

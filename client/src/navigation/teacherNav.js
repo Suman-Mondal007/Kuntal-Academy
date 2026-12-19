@@ -9,6 +9,7 @@ import {
   FileText,
   HelpCircle,
   LayoutDashboard,
+  MessageSquareHeart,
   Settings,
   Trophy,
   UserCheck,
@@ -32,6 +33,7 @@ export const TEACHER_NAV_ITEMS = [
   { to: '/teacher/fees', label: 'Fees & Payments', shortLabel: 'Fees', icon: Wallet },
   { to: '/teacher/notices', label: 'Notice Board', shortLabel: 'Notices', icon: Bell },
   { to: '/teacher/requests', label: 'Change Requests', shortLabel: 'Requests', icon: UserCog },
+  { to: '/teacher/feedback', label: 'Feedback', shortLabel: 'Feedback', icon: MessageSquareHeart, badgeKey: 'unreadFeedback' },
   { to: '/teacher/reports', label: 'Reports', shortLabel: 'Reports', icon: BarChart3 },
   { to: '/teacher/settings', label: 'Settings', shortLabel: 'Settings', icon: Settings },
 ];

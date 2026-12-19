@@ -3,11 +3,13 @@ import { env } from './config/env.js';
 import { seedDefaultTeacher } from './utils/seedTeacher.js';
 import { startCleanupCron } from './jobs/cleanupSignupPhotos.js';
 import { startMonthlyFeesCron } from './jobs/generateMonthlyFeesCron.js';
+import { backfillBillingStartMonth } from './jobs/backfillBillingStartMonth.js';
 import { createApp } from './app.js';
 
 async function bootstrap() {
   await connectDB();
   await seedDefaultTeacher();
+  await backfillBillingStartMonth();
   startCleanupCron();
   startMonthlyFeesCron();
 

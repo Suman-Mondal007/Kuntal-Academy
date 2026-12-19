@@ -13,7 +13,7 @@ export default function TeacherSidebar({ collapsed, onToggleCollapse, badges = {
     <aside
       aria-label="Teacher portal navigation"
       className={cn(
-        'hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-screen shrink-0',
+        'hidden lg:flex lg:flex-col h-full shrink-0 overflow-hidden',
         'border-r border-white/60 bg-white/60 backdrop-blur-xl shadow-[4px_0_24px_rgba(37,99,235,0.05)]',
         'transition-all duration-300 z-30',
         collapsed ? 'w-[84px]' : 'w-[264px]'
@@ -22,7 +22,7 @@ export default function TeacherSidebar({ collapsed, onToggleCollapse, badges = {
       {/* Brand + Collapse */}
       <div
         className={cn(
-          'flex h-[72px] items-center border-b border-white/60 px-4',
+          'flex h-[72px] shrink-0 items-center border-b border-white/60 px-4',
           collapsed ? 'justify-center' : 'justify-between'
         )}
       >
@@ -37,8 +37,8 @@ export default function TeacherSidebar({ collapsed, onToggleCollapse, badges = {
         </button>
       </div>
 
-      {/* Nav Links */}
-      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+      {/* Nav Links (independent scroll) */}
+      <nav className="flex-1 overflow-y-auto overscroll-contain px-3 py-4 space-y-1">
         {TEACHER_NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const badgeCount = item.badgeKey ? badges[item.badgeKey] || 0 : 0;
@@ -98,8 +98,8 @@ export default function TeacherSidebar({ collapsed, onToggleCollapse, badges = {
         })}
       </nav>
 
-      {/* Teacher Mini Profile Footer */}
-      <div className="border-t border-white/60 p-3">
+      {/* Teacher Mini Profile Footer (pinned at bottom) */}
+      <div className="shrink-0 border-t border-white/60 p-3">
         <Link
           to="/teacher/settings"
           title={collapsed ? 'Teacher Settings' : undefined}

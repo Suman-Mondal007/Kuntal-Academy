@@ -265,7 +265,9 @@ export default function StudentDashboard() {
           : stats?.feesDue ?? '—',
       subtitle:
         typeof stats?.totalFeesDue === 'number'
-          ? stats.totalFeesDue > 0
+          ? stats.previousDue > 0
+            ? `Prev ₹${stats.previousDue} + This mo ₹${stats.currentMonthFee || 0}`
+            : stats.totalFeesDue > 0
             ? 'Pending monthly fees'
             : 'No dues pending'
           : stats?.feesSubtitle || 'View monthly fees',

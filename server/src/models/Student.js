@@ -84,6 +84,12 @@ const studentSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    billingStartMonth: {
+      type: String,
+      trim: true,
+      default: '',
+      match: [/^$|^\d{4}-\d{2}$/, 'billingStartMonth must be YYYY-MM'],
+    },
     profilePhotoUrl: {
       type: String,
       default: '',

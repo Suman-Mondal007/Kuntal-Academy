@@ -56,4 +56,9 @@ export const studentApi = {
     }),
   listPaymentProofs: () => api.get('/student/fees/proofs'),
   getFeeReceipt: (id) => api.get(`/student/fees/receipt/${id}`),
+
+  // Feedback
+  createFeedback: (payload) => api.post('/student/feedback', payload),
+  listFeedback: () => api.get('/student/feedback'),
+  deleteFeedback: (id) => api.delete(`/student/feedback/${id}`),
 };

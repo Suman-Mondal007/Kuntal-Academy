@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import toast from 'react-hot-toast';
@@ -15,6 +15,7 @@ import { Avatar, Badge, Button, ConfirmDialog, Logo, Modal } from '../components
 import PortalControls, { ThemePreferencesSection } from '../components/ui/PortalControls';
 import NotificationBell from '../components/student/NotificationBell';
 import { useAuth } from '../context/AuthContext';
+import { ScrollContainerProvider } from '../context/ScrollContainerContext';
 import { cn } from '../utils/cn';
 import { EASE_OUT, TAP_SPRING } from '../utils/studentMotion';
 import {
@@ -36,6 +37,7 @@ export default function StudentLayout() {
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const mainRef = useRef(null);
 
   const primaryMobileItems = useMemo(
     () => STUDENT_NAV_ITEMS.filter((item) => STUDENT_MOBILE_PRIMARY_PATHS.includes(item.to)),
@@ -46,27 +48,44 @@ export default function StudentLayout() {
     []
   );
 
-  // Smooth scroll to top on every route change
+  // Smooth scroll <main> to top on every route change
   useEffect(() => {
-    window.scrollTo({
+    const el = mainRef.current;
+    if (!el) return;
+    el.scrollTo({
       top: 0,
       left: 0,
       behavior: prefersReducedMotion ? 'auto' : 'smooth',
     });
   }, [location.pathname, prefersReducedMotion]);
 
-  // Show/hide floating back-to-top button after 300px scroll
+  // Show/hide floating back-to-top button after 300px <main> scroll
   useEffect(() => {
+    const el = mainRef.current;
+    if (!el) return;
     const onScroll = () => {
-      setShowBackToTop(window.scrollY > 300);
+      setShowBackToTop(el.scrollTop > 300);
     };
-    window.addEventListener('scroll', onScroll, { passive: true });
+    el.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => el.removeEventListener('scroll', onScroll);
   }, []);
 
+  // Lock <main> scroll while modals/bottom sheet are open
+  useEffect(() => {
+    const el = mainRef.current;
+    if (!el) return;
+    if (moreOpen || settingsOpen || logoutOpen) {
+      const prev = el.style.overflowY;
+      el.style.overflowY = 'hidden';
+      return () => {
+        el.style.overflowY = prev;
+      };
+    }
+  }, [moreOpen, settingsOpen, logoutOpen]);
+
   const handleBackToTop = () => {
-    window.scrollTo({
+    mainRef.current?.scrollTo({
       top: 0,
       behavior: prefersReducedMotion ? 'auto' : 'smooth',
     });
@@ -99,12 +118,12 @@ export default function StudentLayout() {
   if (!user) return null;
 
   return (
-    <div className="student-portal min-h-screen w-full overflow-x-hidden flex flex-col lg:flex-row">
-      {/* Desktop Left Glass Sidebar */}
+    <div className="student-portal h-dvh w-full overflow-hidden flex">
+      {/* Desktop Left Glass Sidebar (independent scroll) */}
       <aside
         aria-label="Student portal navigation"
         className={cn(
-          'hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-screen shrink-0',
+          'hidden lg:flex lg:flex-col h-full shrink-0 overflow-hidden',
           'border-r border-white/60 bg-white/60 backdrop-blur-xl shadow-[4px_0_24px_rgba(37,99,235,0.05)]',
           'transition-all duration-300 z-30',
           collapsed ? 'w-[84px]' : 'w-[264px]'
@@ -113,7 +132,7 @@ export default function StudentLayout() {
         {/* Brand + Collapse */}
         <div
           className={cn(
-            'flex h-[72px] items-center border-b border-white/60 px-4',
+            'flex h-[72px] shrink-0 items-center border-b border-white/60 px-4',
             collapsed ? 'justify-center' : 'justify-between'
           )}
         >
@@ -128,8 +147,8 @@ export default function StudentLayout() {
           </button>
         </div>
 
-        {/* Nav Links */}
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+        {/* Nav Links (independent scroll area) */}
+        <nav className="flex-1 overflow-y-auto overscroll-contain px-3 py-4 space-y-1">
           {STUDENT_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             return (
@@ -177,8 +196,8 @@ export default function StudentLayout() {
           })}
         </nav>
 
-        {/* Mini Profile Footer -> links to /student/profile */}
-        <div className="border-t border-white/60 p-3">
+        {/* Mini Profile Footer (pinned at bottom of sidebar) */}
+        <div className="shrink-0 border-t border-white/60 p-3">
           <Link
             to="/student/profile"
             title={collapsed ? 'My Profile' : undefined}
@@ -201,9 +220,9 @@ export default function StudentLayout() {
       </aside>
 
       {/* Main Content Shell */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Glass Header */}
-        <header className="sticky top-0 z-30 flex h-16 sm:h-[72px] items-center justify-between gap-2 border-b border-white/60 bg-white/70 px-3 sm:px-6 lg:px-8 backdrop-blur-xl shadow-[0_4px_24px_rgba(37,99,235,0.05)]">
+      <div className="flex min-w-0 min-h-0 flex-1 flex-col overflow-hidden">
+        {/* Top Glass Header (fixed at top of content shell) */}
+        <header className="shrink-0 z-30 flex h-16 sm:h-[72px] items-center justify-between gap-2 border-b border-white/60 bg-white/70 px-3 sm:px-6 lg:px-8 backdrop-blur-xl shadow-[0_4px_24px_rgba(37,99,235,0.05)]">
           <div className="flex items-center gap-2 min-w-0">
             <div className="lg:hidden">
               <Logo to="/student" size="sm" />
@@ -255,19 +274,27 @@ export default function StudentLayout() {
           </div>
         </header>
 
-        {/* Page Content */}
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-28 sm:px-6 sm:pt-7 lg:px-8 lg:pb-10">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={location.pathname}
-              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-              transition={{ duration: 0.22, ease: EASE_OUT }}
-            >
-              <Outlet />
-            </motion.div>
-          </AnimatePresence>
+        {/* Page Content (SOLE scrolling area) */}
+        <main
+          ref={mainRef}
+          className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-smooth [scrollbar-gutter:stable]"
+          style={{ paddingBottom: 'calc(5rem + env(safe-area-inset-bottom, 0px))' }}
+        >
+          <ScrollContainerProvider scrollRef={mainRef}>
+            <div className="mx-auto w-full max-w-6xl px-4 pt-5 sm:px-6 sm:pt-7 lg:px-8 lg:pb-10">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={location.pathname}
+                  initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                  transition={{ duration: 0.22, ease: EASE_OUT }}
+                >
+                  <Outlet />
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </ScrollContainerProvider>
         </main>
       </div>
 

@@ -106,8 +106,17 @@ export const teacherApi = {
     const qs = new URLSearchParams(params || {}).toString();
     return `${base}/teacher/fees/export${qs ? `?${qs}` : ''}`;
   },
+  updateStudentBillingStart: (id, billingStartMonth) =>
+    api.patch(`/teacher/students/${id}/billing-start`, { billingStartMonth }),
 
   // Profile Change Requests
   listChangeRequests: () => api.get('/teacher/change-requests'),
   reviewChangeRequest: (id, payload) => api.patch(`/teacher/change-requests/${id}`, payload),
+
+  // Feedback Inbox
+  listFeedback: (params) => api.get('/teacher/feedback', { params }),
+  getFeedbackStats: () => api.get('/teacher/feedback/stats'),
+  updateFeedback: (id, payload) => api.patch(`/teacher/feedback/${id}`, payload),
+  replyFeedback: (id, payload) => api.post(`/teacher/feedback/${id}/reply`, payload),
+  deleteFeedback: (id) => api.delete(`/teacher/feedback/${id}`),
 };

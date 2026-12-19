@@ -16,6 +16,7 @@ const StudentHomeworkPage = lazy(() => import('../pages/student/StudentHomeworkP
 const StudentTestsPage = lazy(() => import('../pages/student/StudentTestsPage'));
 const StudentResultsPage = lazy(() => import('../pages/student/StudentResultsPage'));
 const StudentFeesPage = lazy(() => import('../pages/student/StudentFeesPage'));
+const StudentFeedbackPage = lazy(() => import('../pages/student/StudentFeedbackPage'));
 
 function StudentRouteFallback() {
   return (
@@ -49,5 +50,6 @@ export const studentRoutes = (
     <Route path="attendance" element={wrap(<StudentAttendancePage />)} />
     <Route path="fees" element={wrap(<StudentFeesPage />)} />
     <Route path="notices" element={wrap(<StudentNoticesPage />)} />
+    <Route path="feedback" element={wrap(<StudentFeedbackPage />)} />
   </Route>
 );

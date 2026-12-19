@@ -6,6 +6,12 @@ import { PaymentProof } from '../models/PaymentProof.js';
 import { PaymentSettings } from '../models/PaymentSettings.js';
 import { Student } from '../models/Student.js';
 import { sendPortalNotificationEmail } from '../services/emailService.js';
+import {
+  allocatePaymentOldestFirst,
+  computeRunningBalance,
+  monthKeyFromDate,
+  monthsBetweenInclusive,
+} from '../services/feeCalculationService.js';
 import { storageService } from '../services/storageService.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -27,8 +33,13 @@ export const updatePaymentSettingsSchema = z.object({
 
 export const submitProofSchema = z.object({
   monthlyFeeIds: z.union([z.array(z.string()), z.string()]),
+  customAmount: z.coerce.number().min(1).optional(),
   transactionId: z.string().trim().max(120).optional().default(''),
   note: z.string().trim().max(400).optional().default(''),
+});
+
+export const updateBillingStartSchema = z.object({
+  billingStartMonth: z.string().regex(/^\d{4}-\d{2}$/, 'Month must be YYYY-MM.'),
 });
 
 export const approveProofSchema = z.object({
@@ -67,20 +78,6 @@ function getCurrentAcademicYear(date = new Date()) {
   const m = date.getMonth(); // 0=Jan, 3=Apr
   const startYear = m >= 3 ? y : y - 1;
   return `${startYear}-${String(startYear + 1).slice(-2)}`;
-}
-
-function getAcademicYearMonths(academicYear) {
-  const startYear = Number((academicYear || getCurrentAcademicYear()).split('-')[0]);
-  const months = [];
-  // Apr..Dec of startYear
-  for (let m = 4; m <= 12; m++) {
-    months.push(`${startYear}-${String(m).padStart(2, '0')}`);
-  }
-  // Jan..Mar of startYear+1
-  for (let m = 1; m <= 3; m++) {
-    months.push(`${startYear + 1}-${String(m).padStart(2, '0')}`);
-  }
-  return months;
 }
 
 function getCurrentMonthKey() {
@@ -140,6 +137,7 @@ function serializeSettings(settings) {
 
 /**
  * Generates MonthlyFee rows for all approved students for a given month (idempotent, never duplicates).
+ * Skips students whose billingStartMonth is after monthKey.
  */
 export async function generateMonthlyFeesForMonth(monthKey = getCurrentMonthKey()) {
   const [y, m] = monthKey.split('-').map(Number);
@@ -148,12 +146,17 @@ export async function generateMonthlyFeesForMonth(monthKey = getCurrentMonthKey(
 
   const [settings, students] = await Promise.all([
     getOrCreateSettings(),
-    Student.find({ status: 'approved' }).select('_id class'),
+    Student.find({ status: 'approved' }).select('_id class billingStartMonth approvedAt createdAt'),
   ]);
 
-  if (students.length === 0) return { created: 0, month: monthKey };
+  const eligibleStudents = students.filter((s) => {
+    const start = s.billingStartMonth || monthKeyFromDate(s.approvedAt || s.createdAt || new Date());
+    return start <= monthKey;
+  });
 
-  const ops = students.map((s) => ({
+  if (eligibleStudents.length === 0) return { created: 0, month: monthKey };
+
+  const ops = eligibleStudents.map((s) => ({
     updateOne: {
       filter: { student: s._id, month: monthKey },
       update: {
@@ -177,37 +180,61 @@ export async function generateMonthlyFeesForMonth(monthKey = getCurrentMonthKey(
 }
 
 /**
- * Ensures a student has all 12 MonthlyFee rows (Apr–Mar) for the requested academic year.
+ * Ensures a student has MonthlyFee rows ONLY from their billingStartMonth up to currentMonth.
+ * Never creates dues for months before joining.
  */
-async function ensureStudentYearRows(student, academicYear) {
-  const months = getAcademicYearMonths(academicYear);
-  const settings = await getOrCreateSettings();
-  const amount = getClassFeeAmount(settings, student.class);
+async function ensureStudentYearRows(student) {
+  const currentMonth = getCurrentMonthKey();
+  const billingStartMonth =
+    student.billingStartMonth || monthKeyFromDate(student.approvedAt || student.createdAt || new Date());
 
-  const ops = months.map((monthKey) => {
-    const [y, m] = monthKey.split('-').map(Number);
-    return {
-      updateOne: {
-        filter: { student: student._id, month: monthKey },
-        update: {
-          $setOnInsert: {
-            student: student._id,
-            class: student.class,
-            month: monthKey,
-            academicYear,
-            amount,
-            status: 'unpaid',
-            paidAmount: 0,
-            dueDate: new Date(y, m - 1, 10, 23, 59, 59),
+  // Persist billingStartMonth if missing on the student document
+  if (!student.billingStartMonth) {
+    await Student.updateOne(
+      { _id: student._id },
+      { $set: { billingStartMonth } }
+    );
+  }
+
+  const months = monthsBetweenInclusive(billingStartMonth, currentMonth);
+  if (months.length > 0) {
+    const settings = await getOrCreateSettings();
+    const amount = getClassFeeAmount(settings, student.class);
+
+    const ops = months.map((monthKey) => {
+      const [y, m] = monthKey.split('-').map(Number);
+      const academicYear = m >= 4 ? `${y}-${String(y + 1).slice(-2)}` : `${y - 1}-${String(y).slice(-2)}`;
+      return {
+        updateOne: {
+          filter: { student: student._id, month: monthKey },
+          update: {
+            $setOnInsert: {
+              student: student._id,
+              class: student.class,
+              month: monthKey,
+              academicYear,
+              amount,
+              status: 'unpaid',
+              paidAmount: 0,
+              dueDate: new Date(y, m - 1, 10, 23, 59, 59),
+            },
           },
+          upsert: true,
         },
-        upsert: true,
-      },
-    };
-  });
+      };
+    });
 
-  await MonthlyFee.bulkWrite(ops, { ordered: false });
-  return MonthlyFee.find({ student: student._id, academicYear }).sort({ month: 1 }).lean();
+    await MonthlyFee.bulkWrite(ops, { ordered: false });
+  }
+
+  const rows = await MonthlyFee.find({
+    student: student._id,
+    month: { $gte: billingStartMonth },
+  })
+    .sort({ month: 1 })
+    .lean();
+
+  return { rows, billingStartMonth, currentMonth };
 }
 
 // ==========================================
@@ -217,29 +244,33 @@ export const getStudentMonthlyFees = asyncHandler(async (req, res) => {
   const year = /^\d{4}-\d{2}$/.test(req.query.year || '')
     ? req.query.year
     : getCurrentAcademicYear();
-  const currentMonth = getCurrentMonthKey();
 
-  const rows = await ensureStudentYearRows(req.user, year);
+  const { rows, billingStartMonth, currentMonth } = await ensureStudentYearRows(req.user);
 
+  const running = computeRunningBalance(rows, currentMonth, billingStartMonth);
   const totalAmount = rows.reduce((s, r) => s + (r.amount || 0), 0);
-  const totalPaid = rows.reduce((s, r) => s + (r.paidAmount || 0), 0);
-  const totalDue = rows
-    .filter((r) => r.month <= currentMonth && r.status !== 'paid')
-    .reduce((s, r) => s + Math.max(0, (r.amount || 0) - (r.paidAmount || 0)), 0);
   const paidCount = rows.filter((r) => r.status === 'paid').length;
-  const nextUnpaid = rows.find((r) => r.status === 'unpaid' || r.status === 'rejected' || r.status === 'partial');
+  const nextUnpaid = rows.find(
+    (r) => r.status === 'unpaid' || r.status === 'rejected' || r.status === 'partial'
+  );
 
   return sendSuccess(res, {
     statusCode: 200,
     message: 'Monthly fees loaded.',
     data: {
       academicYear: year,
+      billingStartMonth,
       currentMonth,
       months: rows,
       summary: {
+        billingStartMonth,
+        previousDue: running.previousDue,
+        currentMonthFee: running.currentMonthFee,
+        totalPayable: running.totalPayable,
+        paidTotal: running.paidTotal,
         totalAmount,
-        totalPaid,
-        totalDue,
+        totalPaid: running.paidTotal,
+        totalDue: running.totalPayable,
         paidCount,
         totalMonths: rows.length,
         nextDueDate: nextUnpaid?.dueDate || null,
@@ -308,6 +339,14 @@ export const submitStudentPaymentProof = asyncHandler(async (req, res) => {
     (sum, f) => sum + Math.max(0, (f.amount || 0) - (f.paidAmount || 0)),
     0
   );
+  const requestedCustom = req.body.customAmount ? Number(req.body.customAmount) : null;
+  if (requestedCustom !== null && requestedCustom > computedAmount) {
+    throw new AppError(
+      `Custom amount cannot exceed the total due (₹${computedAmount}).`,
+      400
+    );
+  }
+  const finalSubmittedAmount = requestedCustom && requestedCustom > 0 ? requestedCustom : computedAmount;
   if (computedAmount <= 0) {
     throw new AppError('Selected months have no balance due.', 400);
   }
@@ -320,7 +359,7 @@ export const submitStudentPaymentProof = asyncHandler(async (req, res) => {
     class: req.user.class,
     monthlyFeeIds: targetFees.map((f) => f._id),
     months: targetFees.map((f) => f.month).sort(),
-    amount: computedAmount,
+    amount: finalSubmittedAmount,
     transactionId: req.body.transactionId || '',
     screenshot: {
       url: saved.url,
@@ -457,17 +496,13 @@ async function approveSingleProofAtomic(proofId, { approvedAmount, remark = '' }
   await proof.save();
 
   const fees = await MonthlyFee.find({ _id: { $in: proof.monthlyFeeIds } }).sort({ month: 1 });
-  let remainingPool = finalAmount;
+  const { allocations } = allocatePaymentOldestFirst(fees, finalAmount);
 
-  for (const fee of fees) {
-    const dueForMonth = Math.max(0, (fee.amount || 0) - (fee.paidAmount || 0));
-    const applied = Math.min(remainingPool, dueForMonth);
-    remainingPool = Math.max(0, remainingPool - applied);
-    const nextPaid = (fee.paidAmount || 0) + applied;
-    const settled = nextPaid >= fee.amount;
-
-    fee.paidAmount = nextPaid;
-    fee.status = settled ? 'paid' : nextPaid > 0 ? 'partial' : 'unpaid';
+  for (const alloc of allocations) {
+    const fee = fees.find((f) => f._id.toString() === alloc._id.toString());
+    if (!fee) continue;
+    fee.paidAmount = alloc.nextPaid;
+    fee.status = alloc.status;
     fee.paidOn = new Date();
     fee.paymentMode = 'upi';
     fee.receiptNo = receiptNo;
@@ -592,6 +627,23 @@ export const getTeacherMonthlyFees = asyncHandler(async (req, res) => {
       rows,
       totals: { collected, pendingAmount, unpaidCount, paidCount, pendingVerifCount },
     },
+  });
+});
+
+export const updateStudentBillingStartMonth = asyncHandler(async (req, res) => {
+  const { billingStartMonth } = req.body;
+  const student = await Student.findByIdAndUpdate(
+    req.params.id,
+    { $set: { billingStartMonth } },
+    { new: true }
+  ).select('_id name class billingStartMonth status');
+
+  if (!student) throw new AppError('Student not found.', 404);
+
+  return sendSuccess(res, {
+    statusCode: 200,
+    message: `Billing start month updated to ${billingStartMonth}.`,
+    data: { student },
   });
 });
 

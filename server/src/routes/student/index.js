@@ -40,10 +40,17 @@ import {
   submitProofSchema,
   submitStudentPaymentProof,
 } from '../../controllers/feesController.js';
+import {
+  createFeedbackSchema,
+  createStudentFeedback,
+  deleteStudentFeedback,
+  listStudentFeedback,
+} from '../../controllers/feedbackController.js';
 import { protectAuth, protectStudent } from '../../middleware/auth.js';
 import {
   doubtSubmitLimiter,
   feeProofLimiter,
+  feedbackSubmitLimiter,
   uploadLimiter,
 } from '../../middleware/rateLimiters.js';
 import {
@@ -169,5 +176,15 @@ router.post(
 );
 router.get('/fees/proofs', listStudentPaymentProofs);
 router.get('/fees/receipt/:id', validate({ params: idParamSchema }), getStudentFeeReceipt);
+
+// Feedback
+router.post(
+  '/feedback',
+  feedbackSubmitLimiter,
+  validate({ body: createFeedbackSchema }),
+  createStudentFeedback
+);
+router.get('/feedback', listStudentFeedback);
+router.delete('/feedback/:id', validate({ params: idParamSchema }), deleteStudentFeedback);
 
 export default router;

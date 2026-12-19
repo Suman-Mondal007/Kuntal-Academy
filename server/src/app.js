@@ -5,7 +5,8 @@ import helmet from 'helmet';
 import mongoSanitize from 'express-mongo-sanitize';
 import morgan from 'morgan';
 import { env } from './config/env.js';
-import { apiLimiter } from './middleware/rateLimiters.js';
+import { apiLimiter, publicTestimonialsLimiter } from './middleware/rateLimiters.js';
+import { getPublicTestimonials } from './controllers/feedbackController.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { UPLOADS_ROOT } from './services/storageService.js';
 import authRoutes from './routes/authRoutes.js';
@@ -45,6 +46,7 @@ export function createApp() {
   app.use('/uploads', express.static(UPLOADS_ROOT));
 
   app.use('/api', apiLimiter);
+  app.get('/api/public/testimonials', publicTestimonialsLimiter, getPublicTestimonials);
   app.use('/api/auth', authRoutes);
   app.use('/api/student', studentRoutes);
   app.use('/api/teacher', teacherRoutes);

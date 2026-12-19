@@ -20,6 +20,7 @@ const TeacherDashboard = lazy(() => import('../pages/TeacherDashboard'));
 const TeacherDoubtsPanel = lazy(() => import('../components/teacher/TeacherDoubtsPanel'));
 const TeacherNoticesPanel = lazy(() => import('../components/teacher/TeacherNoticesPanel'));
 const TeacherSettingsPage = lazy(() => import('../pages/teacher/TeacherSettingsPage'));
+const TeacherFeedbackPage = lazy(() => import('../pages/teacher/TeacherFeedbackPage'));
 
 function TeacherRouteFallback() {
   return (
@@ -55,6 +56,7 @@ export const teacherRoutes = (
     <Route path="fees" element={wrap(<TeacherFeesPage />)} />
     <Route path="notices" element={wrap(<TeacherNoticesPanel />)} />
     <Route path="requests" element={wrap(<TeacherRequestsPage />)} />
+    <Route path="feedback" element={wrap(<TeacherFeedbackPage />)} />
     <Route path="reports" element={wrap(<TeacherReportsPage />)} />
     <Route path="settings" element={wrap(<TeacherSettingsPage />)} />
   </Route>

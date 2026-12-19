@@ -8,6 +8,7 @@ import {
   GraduationCap,
   HelpCircle,
   LayoutDashboard,
+  MessageSquareHeart,
   Trophy,
   User,
   Wallet,
@@ -26,6 +27,7 @@ export const STUDENT_NAV_ITEMS = [
   { to: '/student/attendance', label: 'Attendance', shortLabel: 'Attendance', icon: GraduationCap },
   { to: '/student/fees', label: 'Fees & Payments', shortLabel: 'Fees', icon: Wallet },
   { to: '/student/notices', label: 'Notice Board', shortLabel: 'Notices', icon: Bell },
+  { to: '/student/feedback', label: 'Feedback', shortLabel: 'Feedback', icon: MessageSquareHeart },
 ];
 
 export const STUDENT_MOBILE_PRIMARY_PATHS = [
