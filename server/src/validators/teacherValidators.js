@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 const objectIdRegex = /^[a-fA-F0-9]{24}$/;
 
+const indianMobileRegex = /^[6-9]\d{9}$/;
+
 export const listStudentsQuerySchema = z.object({
   status: z.enum(['all', 'pending', 'approved', 'rejected']).optional().default('all'),
   class: z
@@ -11,10 +13,35 @@ export const listStudentsQuerySchema = z.object({
     .refine((val) => val === 'all' || (/^\d+$/.test(val) && Number(val) >= 1 && Number(val) <= 10), {
       message: 'Class filter must be "all" or 1 to 10.',
     }),
+  gender: z.enum(['all', 'Male', 'Female', 'Other']).optional().default('all'),
+  feeStatus: z.enum(['all', 'paid', 'due']).optional().default('all'),
   search: z.string().trim().max(100).optional().default(''),
   sort: z.enum(['newest', 'oldest', 'name']).optional().default('newest'),
   page: z.coerce.number().int().min(1).optional().default(1),
-  limit: z.coerce.number().int().min(1).max(50).optional().default(10),
+  limit: z.coerce.number().int().min(1).max(100).optional().default(10),
+});
+
+export const updateStudentByTeacherSchema = z.object({
+  name: z.string().trim().min(2).max(100).optional(),
+  class: z.coerce.number().int().min(1).max(10).optional(),
+  dob: z.string().optional(),
+  gender: z.enum(['Male', 'Female', 'Other']).optional(),
+  schoolName: z.string().trim().min(2).max(150).optional(),
+  fatherName: z.string().trim().min(2).max(100).optional(),
+  motherName: z.string().trim().max(100).optional(),
+  mobile: z.string().trim().regex(indianMobileRegex, 'Enter a valid 10-digit mobile number.').optional(),
+  altMobile: z
+    .string()
+    .trim()
+    .optional()
+    .refine((v) => !v || indianMobileRegex.test(v), 'Enter a valid 10-digit mobile number.'),
+  address: z.string().trim().min(5).max(400).optional(),
+  status: z.enum(['pending', 'approved', 'rejected']).optional(),
+});
+
+export const quickMessageSchema = z.object({
+  title: z.string().trim().min(2, 'Title is required.').max(140),
+  message: z.string().trim().min(4, 'Message is required.').max(400),
 });
 
 export const studentIdParamSchema = z.object({

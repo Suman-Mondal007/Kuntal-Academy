@@ -1,0 +1,63 @@
+export {
+  approveStudent,
+  bulkDeleteStudents,
+  bulkUpdateStudents,
+  changeTeacherPassword,
+  deleteStudent,
+  getTeacherStats,
+  listStudents,
+  rejectStudent,
+} from '../teacherController.js';
+
+export {
+  createTeacherFeeRecord,
+  createTeacherHomework,
+  createTeacherMockTest,
+  createTeacherNote,
+  createTeacherNotice,
+  createTeacherResult,
+  deleteTeacherFeeRecord,
+  deleteTeacherHomework,
+  deleteTeacherMockTest,
+  deleteTeacherNote,
+  deleteTeacherNotice,
+  deleteTeacherResult,
+  getTeacherAttendanceSheet,
+  getTeacherDoubtDetail,
+  getTeacherTimetable,
+  listHomeworkSubmissions,
+  listTeacherChangeRequests,
+  listTeacherDoubts,
+  listTeacherFees,
+  listTeacherHomework,
+  listTeacherMockTests,
+  listTeacherNotes,
+  listTeacherNotices,
+  listTeacherResults,
+  listTestAttemptsForTeacher,
+  markTeacherAttendanceBatch,
+  recordTeacherFeePayment,
+  replyTeacherDoubt,
+  reviewHomeworkSubmission,
+  reviewTeacherChangeRequest,
+  sendFeeReminder,
+  updateTeacherDoubtStatus,
+  updateTeacherNotice,
+  upsertTeacherTimetable,
+} from '../teacherPortalController.js';
+
+export {
+  getTeacherAggregatedDashboard,
+  getTeacherStudentOverview,
+  sendStudentQuickMessage,
+  updateStudentByTeacher,
+} from './dashboardController.js';
+
+export {
+  createTeacherSyllabus,
+  deleteTeacherSyllabus,
+  getTeacherAttendanceReport,
+  listTeacherSyllabus,
+  updateTeacherNote,
+  updateTeacherSyllabus,
+} from './phase4Controller.js';

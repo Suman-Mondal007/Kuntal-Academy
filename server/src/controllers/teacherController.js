@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { Student } from '../models/Student.js';
 import { Teacher } from '../models/Teacher.js';
+import { FeeRecord } from '../models/FeeRecord.js';
 import { sendStudentStatusEmail } from '../services/emailService.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -26,7 +27,7 @@ export const getTeacherStats = asyncHandler(async (_req, res) => {
 });
 
 export const listStudents = asyncHandler(async (req, res) => {
-  const { status, class: classFilter, search, sort, page, limit } = req.query;
+  const { status, class: classFilter, gender, feeStatus, search, sort, page, limit } = req.query;
 
   const filter = {};
   if (status && status !== 'all') {
@@ -35,9 +36,29 @@ export const listStudents = asyncHandler(async (req, res) => {
   if (classFilter && classFilter !== 'all') {
     filter.class = Number(classFilter);
   }
+  if (gender && gender !== 'all') {
+    filter.gender = gender;
+  }
   if (search) {
     const safePattern = new RegExp(escapeRegex(search), 'i');
-    filter.$or = [{ name: safePattern }, { mobile: safePattern }, { email: safePattern }];
+    filter.$or = [
+      { name: safePattern },
+      { mobile: safePattern },
+      { email: safePattern },
+      { fatherName: safePattern },
+    ];
+  }
+
+  // Fee status filter based on FeeRecord unpaid balances
+  if (feeStatus && feeStatus !== 'all') {
+    const dueStudentIds = await FeeRecord.distinct('student', {
+      status: { $in: ['pending', 'partial'] },
+    });
+    if (feeStatus === 'due') {
+      filter._id = { $in: dueStudentIds };
+    } else if (feeStatus === 'paid') {
+      filter._id = { $nin: dueStudentIds };
+    }
   }
 
   let sortOption = { createdAt: -1 };
@@ -46,16 +67,48 @@ export const listStudents = asyncHandler(async (req, res) => {
 
   const skip = (page - 1) * limit;
 
-  const [students, total] = await Promise.all([
-    Student.find(filter).sort(sortOption).skip(skip).limit(limit),
+  const [studentsRaw, total, classCountsRaw] = await Promise.all([
+    Student.find(filter).sort(sortOption).skip(skip).limit(limit).lean(),
     Student.countDocuments(filter),
+    Student.aggregate([
+      { $match: status && status !== 'all' ? { status } : {} },
+      { $group: { _id: '$class', count: { $sum: 1 } } },
+    ]),
   ]);
+
+  // Attach total due per returned student
+  const studentIds = studentsRaw.map((s) => s._id);
+  const feeAgg =
+    studentIds.length > 0
+      ? await FeeRecord.aggregate([
+          { $match: { student: { $in: studentIds } } },
+          {
+            $group: {
+              _id: '$student',
+              totalDue: { $sum: { $max: [0, { $subtract: ['$amountDue', '$amountPaid'] }] } },
+            },
+          },
+        ])
+      : [];
+  const feeDueMap = new Map(feeAgg.map((f) => [f._id.toString(), f.totalDue]));
+
+  const students = studentsRaw.map((s) => ({
+    ...s,
+    feeDue: feeDueMap.get(s._id.toString()) || 0,
+  }));
+
+  const countMap = new Map(classCountsRaw.map((c) => [c._id, c.count]));
+  const classSummary = Array.from({ length: 10 }, (_, idx) => ({
+    class: idx + 1,
+    count: countMap.get(idx + 1) || 0,
+  }));
 
   return sendSuccess(res, {
     statusCode: 200,
     message: 'Students fetched successfully.',
     data: {
       students,
+      classSummary,
       pagination: {
         page,
         limit,

@@ -92,7 +92,7 @@ function formatDate(value) {
   });
 }
 
-export default function TeacherDashboard() {
+export default function TeacherDashboard({ embedded = false }) {
   const { user, setUser, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -270,53 +270,55 @@ export default function TeacherDashboard() {
   const allSelected = students.length > 0 && selectedIds.length === students.length;
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <Navbar
-        logoTo="/teacher"
-        rightActions={
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Button
-              variant={section === 'students' ? 'primary' : 'secondary'}
-              size="sm"
-              icon={Users}
-              onClick={() => setSection('students')}
-            >
-              Students
-            </Button>
-            <Button
-              variant={section === 'doubts' ? 'primary' : 'secondary'}
-              size="sm"
-              icon={HelpCircle}
-              onClick={() => setSection('doubts')}
-            >
-              Doubts
-            </Button>
-            <Button
-              variant={section === 'notices' ? 'primary' : 'secondary'}
-              size="sm"
-              icon={Bell}
-              onClick={() => setSection('notices')}
-            >
-              Notices
-            </Button>
-            <Badge variant="indigo">Teacher Portal</Badge>
-            <PortalControls />
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={Settings}
-              onClick={() => setSettingsOpen(true)}
-            >
-              Settings
-            </Button>
-            <Button variant="outline" size="sm" icon={LogOut} onClick={handleLogout}>
-              Logout
-            </Button>
-          </div>
-        }
-      />
+    <div className={embedded ? 'space-y-6' : 'min-h-screen flex flex-col'}>
+      {!embedded && (
+        <Navbar
+          logoTo="/teacher"
+          rightActions={
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Button
+                variant={section === 'students' ? 'primary' : 'secondary'}
+                size="sm"
+                icon={Users}
+                onClick={() => setSection('students')}
+              >
+                Students
+              </Button>
+              <Button
+                variant={section === 'doubts' ? 'primary' : 'secondary'}
+                size="sm"
+                icon={HelpCircle}
+                onClick={() => setSection('doubts')}
+              >
+                Doubts
+              </Button>
+              <Button
+                variant={section === 'notices' ? 'primary' : 'secondary'}
+                size="sm"
+                icon={Bell}
+                onClick={() => setSection('notices')}
+              >
+                Notices
+              </Button>
+              <Badge variant="indigo">Teacher Portal</Badge>
+              <PortalControls />
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={Settings}
+                onClick={() => setSettingsOpen(true)}
+              >
+                Settings
+              </Button>
+              <Button variant="outline" size="sm" icon={LogOut} onClick={handleLogout}>
+                Logout
+              </Button>
+            </div>
+          }
+        />
+      )}
 
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <main className={embedded ? 'w-full space-y-6' : 'mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8'}>
         {/* Default Password Warning Banner */}
         {user?.isDefaultPassword && (
           <div

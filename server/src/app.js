@@ -9,8 +9,8 @@ import { apiLimiter } from './middleware/rateLimiters.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { UPLOADS_ROOT } from './services/storageService.js';
 import authRoutes from './routes/authRoutes.js';
-import studentRoutes from './routes/studentRoutes.js';
-import teacherRoutes from './routes/teacherRoutes.js';
+import studentRoutes from './routes/student/index.js';
+import teacherRoutes from './routes/teacher/index.js';
 
 export function createApp() {
   const app = express();

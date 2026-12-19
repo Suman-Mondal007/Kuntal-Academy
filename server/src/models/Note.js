@@ -52,6 +52,11 @@ const noteSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    isVisible: {
+      type: Boolean,
+      default: true,
+      index: true,
+    },
   },
   { timestamps: true }
 );

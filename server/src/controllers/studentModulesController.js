@@ -7,6 +7,7 @@ import { MockTest } from '../models/MockTest.js';
 import { Note } from '../models/Note.js';
 import { Notice } from '../models/Notice.js';
 import { Result } from '../models/Result.js';
+import { Syllabus } from '../models/Syllabus.js';
 import { TestAttempt } from '../models/TestAttempt.js';
 import { Timetable } from '../models/Timetable.js';
 import { storageService } from '../services/storageService.js';
@@ -252,7 +253,7 @@ export const markNoticeRead = asyncHandler(async (req, res) => {
 // ==========================================
 export const listStudentNotes = asyncHandler(async (req, res) => {
   const { subject = 'all', search = '' } = req.query;
-  const filter = { class: req.user.class };
+  const filter = { class: req.user.class, isVisible: { $ne: false } };
   if (subject && subject !== 'all') {
     filter.subject = subject;
   }
@@ -262,12 +263,44 @@ export const listStudentNotes = asyncHandler(async (req, res) => {
   }
 
   const notes = await Note.find(filter).sort({ createdAt: -1 });
-  const subjects = await Note.distinct('subject', { class: req.user.class });
+  const subjects = await Note.distinct('subject', {
+    class: req.user.class,
+    isVisible: { $ne: false },
+  });
 
   return sendSuccess(res, {
     statusCode: 200,
     message: 'Study notes loaded.',
     data: { notes, subjects },
+  });
+});
+
+// ==========================================
+// SYLLABUS (Read-only for students)
+// ==========================================
+export const listStudentSyllabus = asyncHandler(async (req, res) => {
+  const { subject = 'all' } = req.query;
+  const filter = { class: req.user.class };
+  if (subject && subject !== 'all') filter.subject = subject;
+
+  const [chapters, subjects, allForClass] = await Promise.all([
+    Syllabus.find(filter).sort({ subject: 1, order: 1, createdAt: 1 }),
+    Syllabus.distinct('subject', { class: req.user.class }),
+    Syllabus.find({ class: req.user.class }).select('subject status'),
+  ]);
+
+  const total = allForClass.length;
+  const completed = allForClass.filter((c) => c.status === 'completed').length;
+  const overallPct = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+  return sendSuccess(res, {
+    statusCode: 200,
+    message: 'Syllabus loaded.',
+    data: {
+      chapters,
+      subjects,
+      summary: { total, completed, overallPct },
+    },
   });
 });
 
