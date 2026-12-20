@@ -102,7 +102,7 @@ export const teacherApi = {
   generateMonthlyFees: (payload) => api.post('/teacher/fees/generate', payload),
   sendMonthlyFeeReminders: (payload) => api.post('/teacher/fees/remind', payload),
   exportMonthlyFeesCsvUrl: (params) => {
-    const base = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+    const base = import.meta.env.VITE_API_URL || '/api';
     const qs = new URLSearchParams(params || {}).toString();
     return `${base}/teacher/fees/export${qs ? `?${qs}` : ''}`;
   },
