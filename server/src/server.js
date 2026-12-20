@@ -14,8 +14,8 @@ async function bootstrap() {
   startMonthlyFeesCron();
 
   const app = createApp();
-  app.listen(env.port, () => {
-    console.log(`[Server] Sahitya Bhavan API running at http://localhost:${env.port} (${env.nodeEnv})`);
+  app.listen(env.port, '0.0.0.0', () => {
+    console.log(`[Server] Sahitya Bhavan API running at http://0.0.0.0:${env.port} (${env.nodeEnv})`);
   });
 }
 

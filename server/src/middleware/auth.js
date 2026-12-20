@@ -11,7 +11,7 @@ export function getCookieOptions() {
   return {
     httpOnly: true,
     secure: env.isProd,
-    sameSite: env.isProd ? 'none' : 'lax',
+    sameSite: env.cookieSameSite,
     maxAge: 7 * 24 * 60 * 60 * 1000,
     path: '/',
   };

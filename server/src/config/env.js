@@ -9,9 +9,20 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 const nodeEnv = process.env.NODE_ENV || 'development';
 
-if (nodeEnv === 'production' && !process.env.JWT_SECRET) {
-  throw new Error('FATAL: JWT_SECRET environment variable must be set in production.');
+if (nodeEnv === 'production') {
+  const missing = [];
+  if (!process.env.MONGO_URI) missing.push('MONGO_URI');
+  if (!process.env.JWT_SECRET) missing.push('JWT_SECRET');
+  if (missing.length > 0) {
+    console.error(
+      `[Fatal] Missing required production environment variable(s): ${missing.join(', ')}. Exiting.`
+    );
+    process.exit(1);
+  }
 }
+
+const rawSameSite = (process.env.COOKIE_SAMESITE || 'lax').trim().toLowerCase();
+const cookieSameSite = ['lax', 'strict', 'none'].includes(rawSameSite) ? rawSameSite : 'lax';
 
 export const env = {
   nodeEnv,
@@ -20,6 +31,7 @@ export const env = {
   mongoUri: process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/sahitya_bhavan',
   jwtSecret: process.env.JWT_SECRET || 'dev_only_sahitya_bhavan_change_in_prod_key_2026',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
+  cookieSameSite,
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
   smtp: {
     host: process.env.SMTP_HOST || '',

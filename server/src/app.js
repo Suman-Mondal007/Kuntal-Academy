@@ -38,8 +38,7 @@ export function createApp() {
   app.get('/api/health', (_req, res) => {
     res.json({
       success: true,
-      message: 'Sahitya Bhavan API is healthy.',
-      data: { env: env.nodeEnv },
+      status: 'ok',
     });
   });
 
