@@ -28,30 +28,48 @@ export default function Modal({
   const titleId = useId();
   const dialogRef = useRef(null);
   const previousFocusRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  const wasOpenRef = useRef(false);
   const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
-    if (!isOpen) return;
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      wasOpenRef.current = false;
+      return;
+    }
+
+    const justOpened = !wasOpenRef.current;
+    wasOpenRef.current = true;
 
     previousFocusRef.current = document.activeElement;
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
-    // Move focus inside dialog once mounted
-    const focusTimer = setTimeout(() => {
-      if (!dialogRef.current) return;
-      const focusables = dialogRef.current.querySelectorAll(FOCUSABLE_SELECTOR);
-      if (focusables.length > 0) {
-        focusables[0].focus();
-      } else {
-        dialogRef.current.focus();
-      }
-    }, 20);
+    let focusTimer;
+    if (justOpened) {
+      focusTimer = setTimeout(() => {
+        if (!dialogRef.current) return;
+        const active = document.activeElement;
+        if (active && dialogRef.current.contains(active) && active !== dialogRef.current) {
+          return;
+        }
+        const focusables = dialogRef.current.querySelectorAll(FOCUSABLE_SELECTOR);
+        if (focusables.length > 0) {
+          focusables[0].focus();
+        } else {
+          dialogRef.current.focus();
+        }
+      }, 20);
+    }
 
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
         event.stopPropagation();
-        onClose?.();
+        onCloseRef.current?.();
         return;
       }
 
@@ -65,7 +83,10 @@ export default function Modal({
         const last = focusables[focusables.length - 1];
 
         if (event.shiftKey) {
-          if (document.activeElement === first || !dialogRef.current.contains(document.activeElement)) {
+          if (
+            document.activeElement === first ||
+            !dialogRef.current.contains(document.activeElement)
+          ) {
             event.preventDefault();
             last.focus();
           }
@@ -81,14 +102,14 @@ export default function Modal({
 
     document.addEventListener('keydown', handleKeyDown);
     return () => {
-      clearTimeout(focusTimer);
+      if (focusTimer) clearTimeout(focusTimer);
       document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = originalOverflow;
       if (previousFocusRef.current && typeof previousFocusRef.current.focus === 'function') {
         previousFocusRef.current.focus();
       }
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (typeof document === 'undefined') return null;
 
@@ -96,7 +117,7 @@ export default function Modal({
     <AnimatePresence>
       {isOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4 sm:p-6"
           role="presentation"
         >
           <motion.div
@@ -104,7 +125,7 @@ export default function Modal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
-            onClick={closeOnBackdrop ? onClose : undefined}
+            onClick={closeOnBackdrop ? () => onCloseRef.current?.() : undefined}
             className="fixed inset-0 bg-slate-900/35 backdrop-blur-sm"
             aria-hidden="true"
           />
@@ -120,7 +141,7 @@ export default function Modal({
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 10 }}
             transition={{ type: 'spring', stiffness: 360, damping: 28 }}
             className={cn(
-              'glass-card-strong relative z-10 my-auto w-full rounded-3xl p-6 sm:p-7 shadow-glass-lg outline-none',
+              'glass-card-strong shadow-glass-lg relative z-10 my-auto w-full rounded-3xl p-6 outline-none sm:p-7',
               'max-h-[90vh] overflow-y-auto',
               MAX_WIDTHS[size] || MAX_WIDTHS.md,
               className
@@ -140,7 +161,7 @@ export default function Modal({
                 {showClose && (
                   <button
                     type="button"
-                    onClick={onClose}
+                    onClick={() => onCloseRef.current?.()}
                     aria-label="Close dialog"
                     className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-200/60 hover:text-slate-800"
                   >

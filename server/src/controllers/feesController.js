@@ -17,6 +17,18 @@ import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 
+function parseJsonRecord(val) {
+  if (val === undefined || val === null || val === '') return undefined;
+  if (typeof val === 'string') {
+    try {
+      return JSON.parse(val);
+    } catch {
+      return val;
+    }
+  }
+  return val;
+}
+
 export const updatePaymentSettingsSchema = z.object({
   upiId: z
     .string()
@@ -28,7 +40,10 @@ export const updatePaymentSettingsSchema = z.object({
     .default(''),
   payeeName: z.string().trim().min(2).max(120).optional().default('Sahitya Bhavan'),
   instructions: z.string().trim().max(1000).optional().default(''),
-  monthlyFeeByClass: z.record(z.string(), z.coerce.number().min(0).max(50000)).optional(),
+  monthlyFeeByClass: z.preprocess(
+    parseJsonRecord,
+    z.record(z.string(), z.coerce.number().min(0).max(50000)).optional()
+  ),
 });
 
 export const submitProofSchema = z.object({
@@ -188,7 +203,6 @@ async function ensureStudentYearRows(student) {
   const billingStartMonth =
     student.billingStartMonth || monthKeyFromDate(student.approvedAt || student.createdAt || new Date());
 
-  // Persist billingStartMonth if missing on the student document
   if (!student.billingStartMonth) {
     await Student.updateOne(
       { _id: student._id },
@@ -313,7 +327,6 @@ export const submitStudentPaymentProof = asyncHandler(async (req, res) => {
     throw new AppError('Invalid month selection.', 400);
   }
 
-  // Verify ownership and eligible status; server recomputes total amount
   const targetFees = await MonthlyFee.find({
     _id: { $in: validIds },
     student: req.user._id,
@@ -351,7 +364,6 @@ export const submitStudentPaymentProof = asyncHandler(async (req, res) => {
     throw new AppError('Selected months have no balance due.', 400);
   }
 
-  // Upload screenshot to Cloudinary (or fallback)
   const saved = await storageService.upload(req.file, 'misc');
 
   const proof = await PaymentProof.create({
@@ -371,7 +383,6 @@ export const submitStudentPaymentProof = asyncHandler(async (req, res) => {
     status: 'pending',
   });
 
-  // Atomically mark selected months as pending_verification
   await MonthlyFee.updateMany(
     { _id: { $in: targetFees.map((f) => f._id) }, student: req.user._id },
     { $set: { status: 'pending_verification', rejectReason: '' } }
@@ -475,7 +486,6 @@ export const listTeacherPaymentProofs = asyncHandler(async (req, res) => {
 });
 
 async function approveSingleProofAtomic(proofId, { approvedAmount, remark = '' } = {}) {
-  // Atomic status transition ensures a proof cannot be approved twice
   const proof = await PaymentProof.findOneAndUpdate(
     { _id: proofId, status: 'pending' },
     { $set: { status: 'approved', reviewedAt: new Date() } },

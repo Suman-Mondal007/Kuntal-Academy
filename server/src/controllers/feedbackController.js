@@ -264,6 +264,41 @@ export const updateTeacherFeedback = asyncHandler(async (req, res) => {
   });
 });
 
+// export const replyTeacherFeedback = asyncHandler(async (req, res) => {
+//   const { reply } = req.body;
+//   const doc = await Feedback.findByIdAndUpdate(
+//     req.params.id,
+//     {
+//       $set: {
+//         teacherReply: reply,
+//         repliedAt: new Date(),
+//         status: 'resolved',
+//       },
+//     },
+//     { new: true }
+//   ).populate('student', 'name class email photo profilePhotoUrl');
+
+//   if (!doc) throw new AppError('Feedback not found.', 404);
+
+//   if (doc.student?._id) {
+//     await Notification.create({
+//       recipientStudent: doc.student._id,
+//       type: 'general',
+//       title: 'Teacher replied to your feedback',
+//       message: reply.length > 100 ? `${reply.slice(0, 97)}...` : reply,
+//       link: '/student/feedback',
+//     });
+//   }
+
+//   invalidateTestimonialsCache();
+
+//   return sendSuccess(res, {
+//     statusCode: 200,
+//     message: 'Reply sent and student notified.',
+//     data: { feedback: doc },
+//   });
+// });
+
 export const replyTeacherFeedback = asyncHandler(async (req, res) => {
   const { reply } = req.body;
   const doc = await Feedback.findByIdAndUpdate(
@@ -281,13 +316,17 @@ export const replyTeacherFeedback = asyncHandler(async (req, res) => {
   if (!doc) throw new AppError('Feedback not found.', 404);
 
   if (doc.student?._id) {
-    await Notification.create({
-      recipientStudent: doc.student._id,
-      type: 'general',
-      title: 'Teacher replied to your feedback',
-      message: reply.length > 100 ? `${reply.slice(0, 97)}...` : reply,
-      link: '/student/feedback',
-    });
+    try {
+      await Notification.create({
+        recipientStudent: doc.student._id,
+        type: 'feedback', // <-- change to match Notification schema enum (e.g. 'feedback' or 'system')
+        title: 'Teacher replied to your feedback',
+        message: reply.length > 100 ? `${reply.slice(0, 97)}...` : reply,
+        link: '/student/feedback',
+      });
+    } catch (notifyErr) {
+      console.error('Feedback reply notification failed:', notifyErr);
+    }
   }
 
   invalidateTestimonialsCache();

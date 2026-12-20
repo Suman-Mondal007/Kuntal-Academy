@@ -233,25 +233,52 @@ export default function StudentDashboard() {
     return true;
   });
 
+  const upcomingTest =
+    stats?.upcomingTest && typeof stats.upcomingTest === 'object'
+      ? stats.upcomingTest
+      : null;
+
+  const upcomingTestValue = upcomingTest
+    ? upcomingTest.title || 'Mock Test'
+    : stats?.upcomingTest ?? '—';
+
+  const upcomingTestSubtitle = upcomingTest
+    ? [
+        upcomingTest.subject,
+        upcomingTest.durationMinutes ? `${upcomingTest.durationMinutes} min` : null,
+        upcomingTest.questionCount ? `${upcomingTest.questionCount} Qs` : null,
+      ]
+        .filter(Boolean)
+        .join(' · ') || 'Scheduled mock test'
+    : stats?.testSubtitle || 'Mock tests coming soon';
+
   const statCards = [
     {
       label: 'Attendance',
-      value: stats?.attendance ?? '—',
+      value:
+        typeof stats?.attendance === 'object' && stats.attendance !== null
+          ? stats.attendance.percentage != null
+            ? `${stats.attendance.percentage}%`
+            : '—'
+          : stats?.attendance ?? '—',
       subtitle: stats?.attendanceSubtitle || 'Tracking coming soon',
       icon: GraduationCap,
       tone: 'emerald',
     },
     {
       label: 'Pending Homework',
-      value: stats?.pendingHomework ?? '—',
+      value:
+        typeof stats?.pendingHomework === 'object' && stats.pendingHomework !== null
+          ? stats.pendingHomework.count ?? '—'
+          : stats?.pendingHomework ?? '—',
       subtitle: stats?.homeworkSubtitle || 'Assignments coming soon',
       icon: ClipboardList,
       tone: 'amber',
     },
     {
       label: 'Upcoming Test',
-      value: stats?.upcomingTest ?? '—',
-      subtitle: stats?.testSubtitle || 'Mock tests coming soon',
+      value: upcomingTestValue,
+      subtitle: upcomingTestSubtitle,
       icon: BookOpenCheck,
       tone: 'indigo',
     },

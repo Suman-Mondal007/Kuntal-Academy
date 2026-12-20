@@ -3,11 +3,15 @@
  * to block renamed executables or spoofed uploads.
  */
 export function verifyFileSignature(buffer, mimeType = '') {
-  if (!buffer || buffer.length < 4) return false;
+  if (!buffer || !(Buffer.isBuffer(buffer) || buffer instanceof Uint8Array) || buffer.length < 4) {
+    return false;
+  }
   const mime = mimeType.split(';')[0].trim().toLowerCase();
 
-  const startsWith = (bytes, offset = 0) =>
-    bytes.every((b, idx) => buffer[offset + idx] === b);
+  const startsWith = (bytes, offset = 0) => {
+    if (offset < 0 || offset + bytes.length > buffer.length) return false;
+    return bytes.every((b, idx) => buffer[offset + idx] === b);
+  };
 
   // JPEG: FF D8 FF
   if (mime === 'image/jpeg' || mime === 'image/jpg') {
@@ -28,9 +32,14 @@ export function verifyFileSignature(buffer, mimeType = '') {
     );
   }
 
-  // PDF: %PDF-
+  // PDF: %PDF- (allow optional leading header padding up to 1024 bytes)
   if (mime === 'application/pdf') {
-    return buffer.length >= 5 && startsWith([0x25, 0x50, 0x44, 0x46, 0x2d]);
+    const sig = [0x25, 0x50, 0x44, 0x46, 0x2d];
+    const maxOffset = Math.min(buffer.length - sig.length, 1024);
+    for (let offset = 0; offset <= maxOffset; offset += 1) {
+      if (startsWith(sig, offset)) return true;
+    }
+    return false;
   }
 
   // Audio formats
