@@ -160,7 +160,7 @@ export default function TeacherSyllabusPage() {
             Syllabus Tracker
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Track chapter-wise completion across Class 1 to 10.
+            Track chapter-wise completion across Class 1 to 12.
           </p>
         </div>
         <Button icon={Plus} onClick={openCreate}>
@@ -268,7 +268,7 @@ export default function TeacherSyllabusPage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Select
               label="Class"
-              options={Array.from({ length: 10 }, (_, i) => ({ value: i + 1, label: `Class ${i + 1}` }))}
+              options={Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: `Class ${i + 1}` }))}
               {...form.register('class')}
             />
             <Select

@@ -35,7 +35,7 @@ const STATUS_TABS = [
 
 const CLASS_OPTIONS = [
   { value: 'all', label: 'All Classes' },
-  ...Array.from({ length: 10 }, (_, i) => ({
+  ...Array.from({ length: 12 }, (_, i) => ({
     value: String(i + 1),
     label: `Class ${i + 1}`,
   })),

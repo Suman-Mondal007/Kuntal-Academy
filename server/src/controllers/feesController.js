@@ -42,7 +42,16 @@ export const updatePaymentSettingsSchema = z.object({
   instructions: z.string().trim().max(1000).optional().default(''),
   monthlyFeeByClass: z.preprocess(
     parseJsonRecord,
-    z.record(z.string(), z.coerce.number().min(0).max(50000)).optional()
+    z
+      .record(
+        z.string(),
+        z.union([
+          z.literal(''),
+          z.null(),
+          z.coerce.number().min(0).max(50000),
+        ])
+      )
+      .optional()
   ),
 });
 
@@ -120,15 +129,27 @@ async function getOrCreateSettings() {
   return settings;
 }
 
-function getClassFeeAmount(settings, studentClass) {
+function readFeeFromSettings(settings, studentClass) {
+  const key = String(studentClass);
   const map = settings?.monthlyFeeByClass;
+  let val;
   if (map && typeof map.get === 'function') {
-    const val = map.get(String(studentClass));
-    if (typeof val === 'number' && val >= 0) return val;
-  } else if (map && typeof map[String(studentClass)] === 'number') {
-    return map[String(studentClass)];
+    val = map.get(key);
+  } else if (map && Object.prototype.hasOwnProperty.call(map, key)) {
+    val = map[key];
   }
-  return 1000;
+  if (val === undefined || val === null || val === '') return null;
+  const num = Number(val);
+  return Number.isFinite(num) && num >= 0 ? num : null;
+}
+
+/**
+ * Single source of truth for a class's monthly fee amount.
+ * Returns the teacher-configured Number or null if not set yet.
+ */
+export async function getClassFee(className, existingSettings = null) {
+  const settings = existingSettings || (await getOrCreateSettings());
+  return readFeeFromSettings(settings, className);
 }
 
 function serializeSettings(settings) {
@@ -166,7 +187,8 @@ export async function generateMonthlyFeesForMonth(monthKey = getCurrentMonthKey(
 
   const eligibleStudents = students.filter((s) => {
     const start = s.billingStartMonth || monthKeyFromDate(s.approvedAt || s.createdAt || new Date());
-    return start <= monthKey;
+    const classFee = readFeeFromSettings(settings, s.class);
+    return start <= monthKey && classFee !== null;
   });
 
   if (eligibleStudents.length === 0) return { created: 0, month: monthKey };
@@ -180,7 +202,7 @@ export async function generateMonthlyFeesForMonth(monthKey = getCurrentMonthKey(
           class: s.class,
           month: monthKey,
           academicYear,
-          amount: getClassFeeAmount(settings, s.class),
+          amount: readFeeFromSettings(settings, s.class),
           status: 'unpaid',
           paidAmount: 0,
           dueDate,
@@ -210,11 +232,11 @@ async function ensureStudentYearRows(student) {
     );
   }
 
-  const months = monthsBetweenInclusive(billingStartMonth, currentMonth);
-  if (months.length > 0) {
-    const settings = await getOrCreateSettings();
-    const amount = getClassFeeAmount(settings, student.class);
+  const settings = await getOrCreateSettings();
+  const configuredMonthlyFee = readFeeFromSettings(settings, student.class);
 
+  const months = monthsBetweenInclusive(billingStartMonth, currentMonth);
+  if (months.length > 0 && configuredMonthlyFee !== null) {
     const ops = months.map((monthKey) => {
       const [y, m] = monthKey.split('-').map(Number);
       const academicYear = m >= 4 ? `${y}-${String(y + 1).slice(-2)}` : `${y - 1}-${String(y).slice(-2)}`;
@@ -227,7 +249,7 @@ async function ensureStudentYearRows(student) {
               class: student.class,
               month: monthKey,
               academicYear,
-              amount,
+              amount: configuredMonthlyFee,
               status: 'unpaid',
               paidAmount: 0,
               dueDate: new Date(y, m - 1, 10, 23, 59, 59),
@@ -248,7 +270,7 @@ async function ensureStudentYearRows(student) {
     .sort({ month: 1 })
     .lean();
 
-  return { rows, billingStartMonth, currentMonth };
+  return { rows, billingStartMonth, currentMonth, configuredMonthlyFee };
 }
 
 // ==========================================
@@ -259,7 +281,8 @@ export const getStudentMonthlyFees = asyncHandler(async (req, res) => {
     ? req.query.year
     : getCurrentAcademicYear();
 
-  const { rows, billingStartMonth, currentMonth } = await ensureStudentYearRows(req.user);
+  const { rows, billingStartMonth, currentMonth, configuredMonthlyFee } =
+    await ensureStudentYearRows(req.user);
 
   const running = computeRunningBalance(rows, currentMonth, billingStartMonth);
   const totalAmount = rows.reduce((s, r) => s + (r.amount || 0), 0);
@@ -275,6 +298,8 @@ export const getStudentMonthlyFees = asyncHandler(async (req, res) => {
       academicYear: year,
       billingStartMonth,
       currentMonth,
+      monthlyFee: configuredMonthlyFee,
+      feeConfigured: configuredMonthlyFee !== null,
       months: rows,
       summary: {
         billingStartMonth,
@@ -438,10 +463,20 @@ export const updateTeacherPaymentSettings = asyncHandler(async (req, res) => {
   if (req.body.upiId !== undefined) settings.upiId = req.body.upiId;
   if (req.body.payeeName !== undefined) settings.payeeName = req.body.payeeName;
   if (req.body.instructions !== undefined) settings.instructions = req.body.instructions;
+
+  const updatedClassFees = [];
   if (req.body.monthlyFeeByClass && typeof req.body.monthlyFeeByClass === 'object') {
-    for (const [cls, amt] of Object.entries(req.body.monthlyFeeByClass)) {
-      if (Number(cls) >= 1 && Number(cls) <= 12 && Number(amt) >= 0) {
-        settings.monthlyFeeByClass.set(String(cls), Number(amt));
+    for (const [cls, rawAmt] of Object.entries(req.body.monthlyFeeByClass)) {
+      const clsNum = Number(cls);
+      if (clsNum < 1 || clsNum > 12) continue;
+      if (rawAmt === '' || rawAmt === null || rawAmt === undefined) {
+        settings.monthlyFeeByClass.delete(String(clsNum));
+      } else {
+        const amt = Number(rawAmt);
+        if (Number.isFinite(amt) && amt >= 0) {
+          settings.monthlyFeeByClass.set(String(clsNum), amt);
+          updatedClassFees.push({ cls: clsNum, amt });
+        }
       }
     }
   }
@@ -457,10 +492,30 @@ export const updateTeacherPaymentSettings = asyncHandler(async (req, res) => {
 
   await settings.save();
 
+  // Sync completely unpaid MonthlyFee rows (status: 'unpaid', paidAmount: 0)
+  // for every updated class. Never touch paid, partial, or pending_verification rows.
+  let updatedUnpaidMonths = 0;
+  for (const { cls, amt } of updatedClassFees) {
+    const updateRes = await MonthlyFee.updateMany(
+      {
+        class: cls,
+        status: 'unpaid',
+        paidAmount: 0,
+      },
+      { $set: { amount: amt } }
+    );
+    updatedUnpaidMonths += updateRes.modifiedCount || 0;
+  }
+
+  const msg =
+    updatedUnpaidMonths > 0
+      ? `Payment settings saved. Updated ${updatedUnpaidMonths} unpaid fee month(s).`
+      : 'Payment settings saved.';
+
   return sendSuccess(res, {
     statusCode: 200,
-    message: 'Payment settings saved.',
-    data: serializeSettings(settings),
+    message: msg,
+    data: { ...serializeSettings(settings), updatedUnpaidMonths },
   });
 });
 

@@ -24,10 +24,10 @@ export const studentRegisterSchema = z
       .min(2, 'Full name must be at least 2 characters.')
       .max(100, 'Full name is too long.'),
     class: z.coerce
-      .number({ invalid_type_error: 'Please select a class between 1 and 10.' })
+      .number({ invalid_type_error: 'Please select a class between 1 and 12.' })
       .int('Class must be a whole number.')
-      .min(1, 'Class must be between 1 and 10.')
-      .max(10, 'Class must be between 1 and 10.'),
+      .min(1, 'Class must be between 1 and 12.')
+      .max(12, 'Class must be between 1 and 12.'),
     dob: z
       .string()
       .trim()

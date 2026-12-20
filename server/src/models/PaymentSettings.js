@@ -27,23 +27,12 @@ const paymentSettingsSchema = new mongoose.Schema(
       maxlength: 1000,
       default: 'Pay via UPI/QR and upload the payment screenshot with UTR number for verification.',
     },
-    // Monthly fee amount per class (1–10) used when generating MonthlyFee rows
+    // Monthly fee amount per class (1–12) used when generating MonthlyFee rows.
+    // Empty by default so no invented fee is ever shown to students.
     monthlyFeeByClass: {
       type: Map,
       of: Number,
-      default: () =>
-        new Map([
-          ['1', 800],
-          ['2', 800],
-          ['3', 900],
-          ['4', 900],
-          ['5', 1000],
-          ['6', 1000],
-          ['7', 1100],
-          ['8', 1100],
-          ['9', 1200],
-          ['10', 1200],
-        ]),
+      default: () => new Map(),
     },
   },
   { timestamps: true }

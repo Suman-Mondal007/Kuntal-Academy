@@ -119,6 +119,7 @@ export default function StudentFeesPage() {
   const [currentMonth, setCurrentMonth] = useState('');
   const [rawBackendMonths, setRawBackendMonths] = useState([]);
   const [defaultFeeAmount, setDefaultFeeAmount] = useState(0);
+  const [feeConfigured, setFeeConfigured] = useState(true);
   const [selectedYear, setSelectedYear] = useState(() => new Date().getFullYear());
   const [summary, setSummary] = useState({
     totalAmount: 0,
@@ -158,9 +159,12 @@ export default function StudentFeesPage() {
       const mData = monthlyRes.data?.data || {};
       const nowYear = new Date().getFullYear();
       const rawMonths = Array.isArray(mData.months) ? mData.months : [];
-      const fallbackAmount =
-        rawMonths.find((item) => Number(item.amount) > 0)?.amount ||
-        Number(mData.monthlyFee || mData.defaultAmount || 0);
+      const configured =
+        typeof mData.feeConfigured === 'boolean' ? mData.feeConfigured : mData.monthlyFee !== null;
+      const serverMonthlyFee =
+        mData.monthlyFee !== undefined && mData.monthlyFee !== null
+          ? Number(mData.monthlyFee)
+          : null;
 
       setAcademicYear(mData.academicYear || String(nowYear));
       setCurrentMonth(
@@ -168,7 +172,8 @@ export default function StudentFeesPage() {
           `${nowYear}-${String(new Date().getMonth() + 1).padStart(2, '0')}`
       );
       setRawBackendMonths(rawMonths);
-      setDefaultFeeAmount(fallbackAmount);
+      setFeeConfigured(configured && serverMonthlyFee !== null);
+      setDefaultFeeAmount(serverMonthlyFee ?? 0);
       setSelectedYear(nowYear);
       setSummary(
         mData.summary || {
@@ -193,6 +198,13 @@ export default function StudentFeesPage() {
 
   useEffect(() => {
     loadAll();
+  }, [loadAll]);
+
+  // Refetch on tab/window focus so teacher fee updates appear immediately
+  useEffect(() => {
+    const onFocus = () => loadAll();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
   }, [loadAll]);
 
   const yearOptions = useMemo(() => {
@@ -388,10 +400,16 @@ export default function StudentFeesPage() {
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Calendar Year {academicYear || new Date().getFullYear()} (Jan–Dec) · Pay fees by selecting month(s), upload proof, and download receipts.
           </p>
+          <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700 ring-1 ring-blue-200/70 dark:bg-blue-500/15 dark:text-blue-200 dark:ring-blue-400/20">
+            {feeConfigured
+              ? `Monthly fee: ₹${Number(defaultFeeAmount).toLocaleString('en-IN')} (Class ${user?.class || '—'})`
+              : 'Fee not set by teacher yet'}
+          </p>
         </div>
         <Button
           size="lg"
           icon={Wallet}
+          disabled={!feeConfigured && !(summary.totalPayable > 0)}
           onClick={() => openPayModal()}
           className="shadow-lg shadow-blue-500/25"
         >

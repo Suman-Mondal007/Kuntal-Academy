@@ -10,7 +10,7 @@ export const listStudentsQuerySchema = z.object({
     .string()
     .optional()
     .default('all')
-    .refine((val) => val === 'all' || (/^\d+$/.test(val) && Number(val) >= 1 && Number(val) <= 10), {
+    .refine((val) => val === 'all' || (/^\d+$/.test(val) && Number(val) >= 1 && Number(val) <= 12), {
       message: 'Class filter must be "all" or 1 to 10.',
     }),
   gender: z.enum(['all', 'Male', 'Female', 'Other']).optional().default('all'),
@@ -23,7 +23,7 @@ export const listStudentsQuerySchema = z.object({
 
 export const updateStudentByTeacherSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
-  class: z.coerce.number().int().min(1).max(10).optional(),
+  class: z.coerce.number().int().min(1).max(12).optional(),
   dob: z.string().optional(),
   gender: z.enum(['Male', 'Female', 'Other']).optional(),
   schoolName: z.string().trim().min(2).max(150).optional(),

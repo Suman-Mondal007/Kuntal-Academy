@@ -307,7 +307,7 @@ export default function TeacherNotesPage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Select
               label="Class"
-              options={Array.from({ length: 10 }, (_, i) => ({ value: i + 1, label: `Class ${i + 1}` }))}
+              options={Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: `Class ${i + 1}` }))}
               {...form.register('class')}
             />
             <Select

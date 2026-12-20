@@ -52,7 +52,7 @@ const timetableSchema = new mongoose.Schema(
       required: true,
       unique: true,
       min: 1,
-      max: 10,
+      max: 12,
     },
     slots: {
       type: [timetableSlotSchema],

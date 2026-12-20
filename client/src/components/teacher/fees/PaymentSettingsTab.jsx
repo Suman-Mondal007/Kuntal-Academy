@@ -6,8 +6,8 @@ import ImagePicker from '../../common/ImagePicker';
 import { teacherApi } from '../../../services/teacherApi';
 import { getErrorMessage } from '../../../services/api';
 import { getMediaUrl } from '../../../utils/cloudinaryUrl';
+import { CLASSES } from '../../../config/classes';
 
-const CLASSES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const UPI_REGEX = /^[a-zA-Z0-9._-]{2,64}@[a-zA-Z]{2,32}$/;
 
 export default function PaymentSettingsTab() {
@@ -62,7 +62,7 @@ export default function PaymentSettingsTab() {
       const updated = res.data?.data || {};
       setQrImageUrl(updated.qrImage?.url || qrImageUrl);
       setQrFiles([]);
-      toast.success('Payment settings saved!');
+      toast.success(res.data?.message || 'Payment settings saved!');
     } catch (err) {
       toast.error(getErrorMessage(err, 'Failed to save payment settings.'));
     } finally {
@@ -138,30 +138,40 @@ export default function PaymentSettingsTab() {
         <GlassCard strong rounded="3xl" padding="p-5 sm:p-6" className="space-y-4">
           <div>
             <h2 className="text-base font-bold text-slate-800 dark:text-slate-100">
-              Monthly Fee Structure (Class 1 – 10)
+              Monthly Fee Structure (Class 1 – 12)
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Used automatically when generating monthly fee rows for approved students.
+              Used automatically when generating monthly fee rows for approved students. Updating a class amount also updates existing unpaid months for that class.
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-            {CLASSES.map((cls) => (
-              <Input
-                key={cls}
-                label={`Class ${cls}`}
-                type="number"
-                min="0"
-                step="50"
-                value={monthlyFeeByClass[String(cls)] ?? ''}
-                onChange={(e) =>
-                  setMonthlyFeeByClass((prev) => ({
-                    ...prev,
-                    [String(cls)]: e.target.value,
-                  }))
-                }
-                placeholder="₹"
-              />
-            ))}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+            {CLASSES.map((cls) => {
+              const rawVal = monthlyFeeByClass[String(cls)];
+              const isUnset = rawVal === undefined || rawVal === null || rawVal === '';
+              return (
+                <div key={cls} className="space-y-1">
+                  <Input
+                    label={`Class ${cls}`}
+                    type="number"
+                    min="0"
+                    step="50"
+                    value={isUnset ? '' : rawVal}
+                    onChange={(e) =>
+                      setMonthlyFeeByClass((prev) => ({
+                        ...prev,
+                        [String(cls)]: e.target.value,
+                      }))
+                    }
+                    placeholder="Not set"
+                  />
+                  {isUnset && (
+                    <span className="inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">
+                      Not set
+                    </span>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </GlassCard>
 

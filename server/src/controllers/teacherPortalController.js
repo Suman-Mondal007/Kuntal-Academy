@@ -229,18 +229,18 @@ export const createTeacherNotice = asyncHandler(async (req, res) => {
 
   let targetClasses = [];
   if (Array.isArray(req.body.targetClasses)) {
-    targetClasses = req.body.targetClasses.map(Number).filter((n) => n >= 1 && n <= 10);
+    targetClasses = req.body.targetClasses.map(Number).filter((n) => n >= 1 && n <= 12);
   } else if (typeof req.body.targetClasses === 'string' && req.body.targetClasses.trim()) {
     try {
       const parsed = JSON.parse(req.body.targetClasses);
       if (Array.isArray(parsed)) {
-        targetClasses = parsed.map(Number).filter((n) => n >= 1 && n <= 10);
+        targetClasses = parsed.map(Number).filter((n) => n >= 1 && n <= 12);
       }
     } catch {
       targetClasses = req.body.targetClasses
         .split(',')
         .map((n) => Number(n.trim()))
-        .filter((n) => n >= 1 && n <= 10);
+        .filter((n) => n >= 1 && n <= 12);
     }
   }
 
@@ -317,18 +317,18 @@ export const updateTeacherNotice = asyncHandler(async (req, res) => {
 
   let targetClasses = [];
   if (Array.isArray(req.body.targetClasses)) {
-    targetClasses = req.body.targetClasses.map(Number).filter((n) => n >= 1 && n <= 10);
+    targetClasses = req.body.targetClasses.map(Number).filter((n) => n >= 1 && n <= 12);
   } else if (typeof req.body.targetClasses === 'string' && req.body.targetClasses.trim()) {
     try {
       const parsed = JSON.parse(req.body.targetClasses);
       if (Array.isArray(parsed)) {
-        targetClasses = parsed.map(Number).filter((n) => n >= 1 && n <= 10);
+        targetClasses = parsed.map(Number).filter((n) => n >= 1 && n <= 12);
       }
     } catch {
       targetClasses = req.body.targetClasses
         .split(',')
         .map((n) => Number(n.trim()))
-        .filter((n) => n >= 1 && n <= 10);
+        .filter((n) => n >= 1 && n <= 12);
     }
   }
 

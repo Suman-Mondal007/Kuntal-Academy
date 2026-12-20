@@ -183,7 +183,7 @@ export default function TeacherHomeworkPage() {
               label="Class"
               value={targetClass}
               onChange={(e) => setTargetClass(e.target.value)}
-              options={Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: `Class ${i + 1}` }))}
+              options={Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: `Class ${i + 1}` }))}
             />
             <Select label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)} options={SUBJECTS.map((s) => ({ value: s, label: s }))} />
             <Input label="Due Date" type="date" required value={dueDate} onChange={(e) => setDueDate(e.target.value)} />

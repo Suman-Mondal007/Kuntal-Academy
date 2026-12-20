@@ -75,7 +75,7 @@ export const getTeacherAggregatedDashboard = asyncHandler(async (_req, res) => {
 
   // Class strength array (Class 1 to 10)
   const countMap = new Map(classStrengthRaw.map((item) => [item._id, item.count]));
-  const classStrength = Array.from({ length: 10 }, (_, idx) => ({
+  const classStrength = Array.from({ length: 12 }, (_, idx) => ({
     class: idx + 1,
     label: `C${idx + 1}`,
     count: countMap.get(idx + 1) || 0,

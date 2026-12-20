@@ -43,7 +43,7 @@ const signupSchema = z
     class: z
       .string()
       .min(1, 'Please select your class.')
-      .refine((v) => Number(v) >= 1 && Number(v) <= 10, 'Select Class 1 to 10.'),
+      .refine((v) => Number(v) >= 1 && Number(v) <= 12, 'Select Class 1 to 12.'),
     dob: z
       .string()
       .min(1, 'Date of birth is required.')
@@ -95,7 +95,7 @@ const STEPS = [
   { id: 3, title: 'Account & OTP', short: 'Account', fields: ['email', 'password', 'confirmPassword'] },
 ];
 
-const CLASS_OPTIONS = Array.from({ length: 10 }, (_, idx) => ({
+const CLASS_OPTIONS = Array.from({ length: 12 }, (_, idx) => ({
   value: String(idx + 1),
   label: `Class ${idx + 1}`,
 }));
@@ -422,7 +422,7 @@ export default function StudentSignupPage() {
                     <Select
                       label="Class"
                       icon={GraduationCap}
-                      placeholder="Select Class (1–10)"
+                      placeholder="Select Class (1–12)"
                       options={CLASS_OPTIONS}
                       required
                       error={errors.class?.message}

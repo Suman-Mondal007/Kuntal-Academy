@@ -266,7 +266,7 @@ export default function AuthModal({ isOpen, onClose, initialView = 'choice' }) {
                 Student Login
               </h3>
               <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                Sign in with your email, or register as a new Class 1–10 student.
+                Sign in with your email, or register as a new Class 1–12 student.
               </p>
               <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-blue-600">
                 Continue as Student

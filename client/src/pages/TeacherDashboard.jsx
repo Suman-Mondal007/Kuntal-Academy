@@ -60,7 +60,7 @@ const TABS = [
 
 const CLASS_FILTER_OPTIONS = [
   { value: 'all', label: 'All Classes' },
-  ...Array.from({ length: 10 }, (_, i) => ({
+  ...Array.from({ length: 12 }, (_, i) => ({
     value: String(i + 1),
     label: `Class ${i + 1}`,
   })),
@@ -359,7 +359,7 @@ export default function TeacherDashboard({ embedded = false }) {
               Teacher Dashboard
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              Review admission requests, approve learners, and manage your Class 1–10 roster.
+              Review admission requests, approve learners, and manage your Class 1–12 roster.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

@@ -1,7 +1,6 @@
 import { useSearchParams } from 'react-router-dom';
 import { cn } from '../../utils/cn';
-
-const CLASS_VALUES = ['all', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
+import { CLASS_FILTER_VALUES } from '../../config/classes';
 
 /**
  * Reusable ClassFilter component (chips or dropdown).
@@ -21,12 +20,12 @@ export default function ClassFilter({
     if (value !== undefined && value !== null) return String(value);
     if (syncUrl) {
       const fromUrl = searchParams.get('class');
-      if (fromUrl && CLASS_VALUES.includes(fromUrl)) return fromUrl;
+      if (fromUrl && CLASS_FILTER_VALUES.includes(fromUrl)) return fromUrl;
     }
     if (storageKey) {
       try {
         const saved = sessionStorage.getItem(storageKey);
-        if (saved && CLASS_VALUES.includes(saved)) return saved;
+        if (saved && CLASS_FILTER_VALUES.includes(saved)) return saved;
       } catch {
         // ignore storage errors
       }
@@ -68,7 +67,7 @@ export default function ClassFilter({
         )}
       >
         <option value="all">All Classes</option>
-        {CLASS_VALUES.slice(1).map((cls) => (
+        {CLASS_FILTER_VALUES.slice(1).map((cls) => (
           <option key={cls} value={cls}>
             Class {cls}
           </option>
@@ -83,7 +82,7 @@ export default function ClassFilter({
       aria-label="Filter by class"
       className={cn('flex flex-wrap items-center gap-1.5', className)}
     >
-      {CLASS_VALUES.map((cls) => {
+      {CLASS_FILTER_VALUES.map((cls) => {
         const active = resolvedValue === cls;
         return (
           <button

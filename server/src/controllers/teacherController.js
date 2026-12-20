@@ -100,7 +100,7 @@ export const listStudents = asyncHandler(async (req, res) => {
   }));
 
   const countMap = new Map(classCountsRaw.map((c) => [c._id, c.count]));
-  const classSummary = Array.from({ length: 10 }, (_, idx) => ({
+  const classSummary = Array.from({ length: 12 }, (_, idx) => ({
     class: idx + 1,
     count: countMap.get(idx + 1) || 0,
   }));

@@ -10,7 +10,7 @@ import { sendSuccess } from '../../utils/apiResponse.js';
 
 export const updateNoteSchema = z.object({
   title: z.string().trim().min(2).max(160).optional(),
-  class: z.coerce.number().int().min(1).max(10).optional(),
+  class: z.coerce.number().int().min(1).max(12).optional(),
   subject: z.string().trim().min(2).max(80).optional(),
   chapter: z.string().trim().max(120).optional(),
   description: z.string().trim().max(1000).optional(),
@@ -25,7 +25,7 @@ export const updateNoteSchema = z.object({
 });
 
 export const syllabusSchema = z.object({
-  class: z.coerce.number().int().min(1).max(10),
+  class: z.coerce.number().int().min(1).max(12),
   subject: z.string().trim().min(2).max(80),
   chapterName: z.string().trim().min(2).max(160),
   topics: z.string().trim().max(1500).optional().default(''),

@@ -148,7 +148,7 @@ export default function TeacherReportsPage() {
               label="Class"
               value={cls}
               onChange={(e) => setCls(e.target.value)}
-              options={Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: `Class ${i + 1}` }))}
+              options={Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: `Class ${i + 1}` }))}
             />
             <Input label="Month" type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
           </div>
@@ -161,7 +161,7 @@ export default function TeacherReportsPage() {
           <div>
             <h2 className="text-base font-bold text-slate-800">Student Strength Report</h2>
             <p className="mt-1 text-xs text-slate-500">
-              All approved students across Class 1 to 10 with contact details and pending fee balances.
+              All approved students across Class 1 to 12 with contact details and pending fee balances.
             </p>
           </div>
           <Button icon={Download} loading={busy === 'students'} onClick={exportStudents} fullWidth>

@@ -285,13 +285,17 @@ export default function StudentDashboard() {
     {
       label: 'Fees Due',
       value:
-        typeof stats?.totalFeesDue === 'number'
+        stats?.feeConfigured === false && !(stats?.totalFeesDue > 0)
+          ? 'Not set'
+          : typeof stats?.totalFeesDue === 'number'
           ? stats.totalFeesDue > 0
             ? `₹${stats.totalFeesDue.toLocaleString('en-IN')}`
             : 'All clear'
           : stats?.feesDue ?? '—',
       subtitle:
-        typeof stats?.totalFeesDue === 'number'
+        stats?.feeConfigured === false && !(stats?.totalFeesDue > 0)
+          ? 'Fee not set by teacher yet'
+          : typeof stats?.totalFeesDue === 'number'
           ? stats.previousDue > 0
             ? `Prev ₹${stats.previousDue} + This mo ₹${stats.currentMonthFee || 0}`
             : stats.totalFeesDue > 0

@@ -16,6 +16,7 @@ import { TestAttempt } from '../models/TestAttempt.js';
 import { Timetable } from '../models/Timetable.js';
 import { AUTH_COOKIE_NAME, getCookieOptions, signAuthToken } from '../middleware/auth.js';
 import { storageService } from '../services/storageService.js';
+import { getClassFee } from './feesController.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
@@ -45,6 +46,7 @@ export const getStudentDashboard = asyncHandler(async (req, res) => {
     timetable,
     recentDoubtReplies,
     unreadNotificationCount,
+    configuredMonthlyFee,
   ] = await Promise.all([
     Attendance.find({ student: studentId }).select('status'),
     Homework.find({ class: studentClass }).select('_id dueDate'),
@@ -70,6 +72,7 @@ export const getStudentDashboard = asyncHandler(async (req, res) => {
       .limit(3)
       .select('title subject status repliedAt updatedAt studentSeen messages'),
     Notification.countDocuments({ recipientStudent: studentId, isRead: false }),
+    getClassFee(studentClass),
   ]);
 
   // Attendance %
@@ -165,6 +168,8 @@ export const getStudentDashboard = asyncHandler(async (req, res) => {
         previousDue,
         currentMonthFee,
         totalPayable: totalFeesDue,
+        monthlyFee: configuredMonthlyFee,
+        feeConfigured: configuredMonthlyFee !== null,
         billingStartMonth: student.billingStartMonth || '',
       },
       latestNotices,

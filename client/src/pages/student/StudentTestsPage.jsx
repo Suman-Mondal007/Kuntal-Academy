@@ -11,6 +11,11 @@ function formatTimer(sec) {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+function getAttemptTestId(attempt) {
+  if (!attempt?.test) return '';
+  return typeof attempt.test === 'object' ? String(attempt.test._id || '') : String(attempt.test);
+}
+
 export default function StudentTestsPage() {
   const [tests, setTests] = useState([]);
   const [attempts, setAttempts] = useState([]);
@@ -80,7 +85,18 @@ export default function StudentTestsPage() {
     return () => clearInterval(id);
   }, [activeTest, remainingSec, handleSubmitTest]);
 
+  const attemptByTestId = new Map();
+  for (const a of attempts) {
+    const testId = getAttemptTestId(a);
+    if (testId && !attemptByTestId.has(testId)) {
+      attemptByTestId.set(testId, a);
+    }
+  }
+
   const startTest = async (testSummary) => {
+    if (attemptByTestId.has(String(testSummary._id))) {
+      return toast.error('You have already attempted this mock test.');
+    }
     try {
       const res = await studentApi.getTestForTaking(testSummary._id);
       const t = res.data?.data?.test;
@@ -244,22 +260,40 @@ export default function StudentTestsPage() {
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {tests.map((test) => (
-            <GlassCard key={test._id} strong hover className="student-glass-hover flex flex-col justify-between gap-4">
-              <div className="space-y-2">
-                <Badge variant="sky">{test.subject}</Badge>
-                <h2 className="text-base font-bold text-slate-800 sm:text-lg">{test.title}</h2>
-                {test.description && <p className="text-xs text-slate-600">{test.description}</p>}
-                <p className="text-xs font-medium text-slate-500">
-                  {test.questionCount} questions &middot; {test.totalMarks} marks &middot;{' '}
-                  {test.durationMinutes} mins
-                </p>
-              </div>
-              <Button icon={BookOpenCheck} onClick={() => startTest(test)}>
-                Start Test
-              </Button>
-            </GlassCard>
-          ))}
+          {tests.map((test) => {
+            const existingAttempt = attemptByTestId.get(String(test._id));
+            const alreadyAttempted = Boolean(existingAttempt);
+
+            return (
+              <GlassCard key={test._id} strong hover className="student-glass-hover flex flex-col justify-between gap-4">
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="sky">{test.subject}</Badge>
+                    {alreadyAttempted && <Badge variant="approved">Attempted</Badge>}
+                  </div>
+                  <h2 className="text-base font-bold text-slate-800 sm:text-lg">{test.title}</h2>
+                  {test.description && <p className="text-xs text-slate-600">{test.description}</p>}
+                  <p className="text-xs font-medium text-slate-500">
+                    {test.questionCount} questions &middot; {test.totalMarks} marks &middot;{' '}
+                    {test.durationMinutes} mins
+                  </p>
+                </div>
+                {alreadyAttempted ? (
+                  <Button
+                    variant="outline"
+                    icon={CheckCircle2}
+                    onClick={() => openAttemptReview(existingAttempt._id)}
+                  >
+                    Completed &middot; View Review
+                  </Button>
+                ) : (
+                  <Button icon={BookOpenCheck} onClick={() => startTest(test)}>
+                    Start Test
+                  </Button>
+                )}
+              </GlassCard>
+            );
+          })}
         </div>
       )}
 

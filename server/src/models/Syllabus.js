@@ -6,7 +6,7 @@ const syllabusSchema = new mongoose.Schema(
       type: Number,
       required: true,
       min: 1,
-      max: 10,
+      max: 12,
       index: true,
     },
     subject: {

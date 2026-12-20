@@ -229,7 +229,7 @@ export default function TeacherStudentsPage() {
             Students Directory
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Browse, filter, export, edit, and message students across Class 1 to 10.
+            Browse, filter, export, edit, and message students across Class 1 to 12.
           </p>
         </div>
         <Button
@@ -628,7 +628,7 @@ export default function TeacherStudentsPage() {
             <Input label="Full Name" error={editForm.formState.errors.name?.message} {...editForm.register('name')} />
             <Select
               label="Class"
-              options={Array.from({ length: 10 }, (_, i) => ({ value: i + 1, label: `Class ${i + 1}` }))}
+              options={Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: `Class ${i + 1}` }))}
               {...editForm.register('class')}
             />
             <Select

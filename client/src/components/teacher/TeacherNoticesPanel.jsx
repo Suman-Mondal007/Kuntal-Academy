@@ -28,7 +28,7 @@ import {
 import { api, getErrorMessage, resolveAssetUrl } from '../../services/api';
 
 const CATEGORIES = ['General', 'Exam', 'Holiday', 'Fees', 'Event'];
-const CLASS_NUMBERS = Array.from({ length: 10 }, (_, i) => i + 1);
+const CLASS_NUMBERS = Array.from({ length: 12 }, (_, i) => i + 1);
 
 const noticeSchema = z.object({
   title: z.string().trim().min(3, 'Title must be at least 3 characters.').max(160),
@@ -336,7 +336,7 @@ export default function TeacherNoticesPanel() {
                     : 'border-slate-200 bg-white/75 text-slate-700 hover:bg-blue-50'
                 }`}
               >
-                All Classes (1–10)
+                All Classes (1–12)
               </button>
               <button
                 type="button"
