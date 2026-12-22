@@ -3,33 +3,31 @@
  * Replace /client/public/teacher.jpg with your real photo anytime.
  */
 export const teacherProfile = {
-  brandName: 'Kuntal Academy',
+  brandName: 'English Easy',
   name: 'Kuntal Biswas',
   honorific: 'Lead Educator & Founder',
   photoUrl: '/teacher.jpg',
   qualifications: 'Graduate in English literature,B. Ed , D. l. Ed',
   experienceYears: '10+ Years',
-  classesCovered: 'Class 1 to Class 12',
+  classesCovered: 'Class 3 to Class 10',
   boardsSupported: 'WBBSE State Boards',
   subjects: [
-    
-    'English',
-    'History',
-    'Geography',
+    'English Literature',
+    'English Grammar',
   ],
   heroHeadline: 'Where Strong Foundations Shape Confident Learners',
   heroQuote:
     '“Education is not the filling of a pail, but the lighting of a fire.”',
   heroQuoteAuthor: 'W. B. Yeats',
   heroTagline:
-    'Calm, structured, and deeply personal coaching for Class 1 to Class 12 — turning curiosity into lasting clarity.',
+    'Calm, structured, and deeply personal coaching for Class 3 to Class 10 — turning curiosity into lasting clarity.',
   aboutSummary:
-    'At Kuntal Academy, every student is heard, understood, and guided at their own pace. With over a decade of classroom and mentoring experience, I focus on building conceptual depth from the ground up rather than rote memorisation — ensuring young learners grow both in marks and in confidence.',
+    'At English Easy, every student is heard, understood, and guided at their own pace. With over a decade of classroom and mentoring experience, I focus on building conceptual depth from the ground up rather than rote memorisation — ensuring young learners grow both in marks and in confidence.',
   philosophy:
     'Small batches, unhurried doubt clearing, weekly conceptual check-ins, and regular parent updates so no child is ever left behind.',
   highlights: [
     {
-      title: 'Class 1 to 12',
+      title: 'Class 3 to 10',
       description: 'Dedicated stage-wise curriculum from foundational literacy to board readiness.',
       iconName: 'GraduationCap',
     },
@@ -52,7 +50,7 @@ export const teacherProfile = {
   whyKuntalAcademy: [
     {
       quote:
-        'My son used to fear English in Class 10. Within four months at Kuntal Academy, his fear gone and start enjoying this subject. Now he scores 90% in English.',
+        'My son used to fear English in Class 10. Within four months at English Easy, his fear gone and start enjoying this subject. Now he scores 90% in English.',
       author: 'Parent of Soumyadeep Barui',
       meta: 'Class 10 Student',
     },
@@ -64,7 +62,7 @@ export const teacherProfile = {
     },
     {
       quote:
-        'Regular writing practice, neat presentation habits, and personal care make Kuntal Academy feel like a second home for learning.',
+        'Regular writing practice, neat presentation habits, and personal care make English Easy feel like a second home for learning.',
       author: 'Parent of Rohan Verma',
       meta: 'Class 4 Student',
     },

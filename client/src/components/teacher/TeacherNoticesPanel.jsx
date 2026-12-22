@@ -27,8 +27,9 @@ import {
 } from '../ui';
 import { api, getErrorMessage, resolveAssetUrl } from '../../services/api';
 
+import { CLASSES as CLASS_NUMBERS } from '../../config/classes';
+
 const CATEGORIES = ['General', 'Exam', 'Holiday', 'Fees', 'Event'];
-const CLASS_NUMBERS = Array.from({ length: 12 }, (_, i) => i + 1);
 
 const noticeSchema = z.object({
   title: z.string().trim().min(3, 'Title must be at least 3 characters.').max(160),

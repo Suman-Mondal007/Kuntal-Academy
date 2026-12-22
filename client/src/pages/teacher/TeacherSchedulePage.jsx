@@ -5,6 +5,7 @@ import { Button, EmptyState, GlassCard, Input, Select, SkeletonCard } from '../.
 import ClassFilter from '../../components/common/ClassFilter';
 import { teacherApi } from '../../services/teacherApi';
 import { getErrorMessage } from '../../services/api';
+import { DEFAULT_SUBJECT, MIN_CLASS } from '../../config/classes';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -17,7 +18,7 @@ export default function TeacherSchedulePage() {
   const fetchTimetable = useCallback(async () => {
     setLoading(true);
     try {
-      const cls = selectedClass === 'all' ? '1' : selectedClass;
+      const cls = selectedClass === 'all' ? String(MIN_CLASS) : selectedClass;
       const res = await teacherApi.getTimetable(cls);
       setSlots(res.data?.data?.slots || []);
     } catch (error) {
@@ -38,7 +39,7 @@ export default function TeacherSchedulePage() {
         day: 'Monday',
         startTime: '17:00',
         endTime: '18:00',
-        subject: 'Mathematics',
+        subject: DEFAULT_SUBJECT,
         topic: '',
         roomOrMode: 'Offline Batch',
         joinLink: '',

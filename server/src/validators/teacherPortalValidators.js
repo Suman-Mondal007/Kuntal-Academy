@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_CLASS, MIN_CLASS } from '../constants/classes.js';
 
 const objectIdRegex = /^[a-fA-F0-9]{24}$/;
 
@@ -22,14 +23,14 @@ export const createNoticeSchema = z.object({
   title: z.string().trim().min(3, 'Notice title is required.').max(160),
   content: z.string().trim().min(5, 'Notice content is required.').max(4000),
   category: z.enum(['General', 'Exam', 'Holiday', 'Fees', 'Event']).default('General'),
-  targetClasses: z.union([z.array(z.coerce.number().int().min(1).max(12)), z.string()]).optional(),
+  targetClasses: z.union([z.array(z.coerce.number().int().min(MIN_CLASS).max(MAX_CLASS)), z.string()]).optional(),
   isImportant: z.union([z.boolean(), z.string()]).optional().default(false),
   sendEmail: z.union([z.boolean(), z.string()]).optional().default(false),
 });
 
 export const createNoteSchema = z.object({
   title: z.string().trim().min(2, 'Title is required.').max(160),
-  class: z.coerce.number().int().min(1).max(12),
+  class: z.coerce.number().int().min(MIN_CLASS).max(MAX_CLASS),
   subject: z.string().trim().min(2, 'Subject is required.').max(80),
   chapter: z.string().trim().max(120).optional().default(''),
   description: z.string().trim().max(1000).optional().default(''),
@@ -45,7 +46,7 @@ export const createNoteSchema = z.object({
 
 export const createHomeworkSchema = z.object({
   title: z.string().trim().min(2, 'Homework title is required.').max(160),
-  class: z.coerce.number().int().min(1).max(12),
+  class: z.coerce.number().int().min(MIN_CLASS).max(MAX_CLASS),
   subject: z.string().trim().min(2, 'Subject is required.').max(80),
   description: z.string().trim().min(5, 'Instructions are required.').max(3000),
   dueDate: z.string().refine((v) => !Number.isNaN(new Date(v).getTime()), 'Valid due date required.'),
@@ -58,7 +59,7 @@ export const reviewSubmissionSchema = z.object({
 });
 
 export const upsertTimetableSchema = z.object({
-  class: z.coerce.number().int().min(1).max(12),
+  class: z.coerce.number().int().min(MIN_CLASS).max(MAX_CLASS),
   slots: z.array(
     z.object({
       day: z.enum(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']),
@@ -79,7 +80,7 @@ export const upsertTimetableSchema = z.object({
 });
 
 export const markAttendanceBatchSchema = z.object({
-  class: z.coerce.number().int().min(1).max(12),
+  class: z.coerce.number().int().min(MIN_CLASS).max(MAX_CLASS),
   dateKey: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD.'),
   records: z
     .array(
@@ -94,7 +95,7 @@ export const markAttendanceBatchSchema = z.object({
 
 export const createMockTestSchema = z.object({
   title: z.string().trim().min(3).max(160),
-  class: z.coerce.number().int().min(1).max(12),
+  class: z.coerce.number().int().min(MIN_CLASS).max(MAX_CLASS),
   subject: z.string().trim().min(2).max(80),
   description: z.string().trim().max(1000).optional().default(''),
   durationMinutes: z.coerce.number().int().min(5).max(180),

@@ -30,12 +30,13 @@ import {
   Textarea,
 } from '../../components/ui';
 import ClassFilter from '../../components/common/ClassFilter';
+import { CLASSES } from '../../config/classes';
 import { teacherApi } from '../../services/teacherApi';
 import { getErrorMessage } from '../../services/api';
 
 const editStudentSchema = z.object({
   name: z.string().trim().min(2, 'Name required.').max(100),
-  class: z.coerce.number().int().min(1).max(10),
+  class: z.coerce.number().int().min(3).max(10),
   gender: z.enum(['Male', 'Female', 'Other']),
   schoolName: z.string().trim().min(2).max(150),
   fatherName: z.string().trim().min(2).max(100),
@@ -65,7 +66,7 @@ function exportStudentsCsv(students) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `KuntalAcademy_Students_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `EnglishEasy_Students_${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -229,7 +230,7 @@ export default function TeacherStudentsPage() {
             Students Directory
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Browse, filter, export, edit, and message students across Class 1 to 12.
+            Browse, filter, export, edit, and message students across Class 3 to 10.
           </p>
         </div>
         <Button
@@ -628,7 +629,7 @@ export default function TeacherStudentsPage() {
             <Input label="Full Name" error={editForm.formState.errors.name?.message} {...editForm.register('name')} />
             <Select
               label="Class"
-              options={Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: `Class ${i + 1}` }))}
+              options={CLASSES.map((cls) => ({ value: cls, label: `Class ${cls}` }))}
               {...editForm.register('class')}
             />
             <Select

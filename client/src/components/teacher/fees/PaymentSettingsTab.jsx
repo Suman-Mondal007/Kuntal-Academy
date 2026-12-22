@@ -15,7 +15,7 @@ export default function PaymentSettingsTab() {
   const [saving, setSaving] = useState(false);
 
   const [upiId, setUpiId] = useState('');
-  const [payeeName, setPayeeName] = useState('Kuntal Academy');
+  const [payeeName, setPayeeName] = useState('English Easy');
   const [instructions, setInstructions] = useState('');
   const [qrImageUrl, setQrImageUrl] = useState('');
   const [qrFiles, setQrFiles] = useState([]);
@@ -28,7 +28,7 @@ export default function PaymentSettingsTab() {
       .then((res) => {
         const d = res.data?.data || {};
         setUpiId(d.upiId || '');
-        setPayeeName(d.payeeName || 'Kuntal Academy');
+        setPayeeName(d.payeeName || 'English Easy');
         setInstructions(d.instructions || '');
         setQrImageUrl(d.qrImage?.url || '');
         setMonthlyFeeByClass(d.monthlyFeeByClass || {});
@@ -51,7 +51,7 @@ export default function PaymentSettingsTab() {
     try {
       const formData = new FormData();
       formData.append('upiId', trimmedUpi);
-      formData.append('payeeName', payeeName.trim() || 'Kuntal Academy');
+      formData.append('payeeName', payeeName.trim() || 'English Easy');
       formData.append('instructions', instructions.trim());
       formData.append('monthlyFeeByClass', JSON.stringify(monthlyFeeByClass));
       if (qrFiles[0]?.file) {
@@ -103,7 +103,7 @@ export default function PaymentSettingsTab() {
             />
             <Input
               label="Payee Name"
-              placeholder="Kuntal Academy"
+              placeholder="English Easy"
               value={payeeName}
               onChange={(e) => setPayeeName(e.target.value)}
             />
@@ -138,7 +138,7 @@ export default function PaymentSettingsTab() {
         <GlassCard strong rounded="3xl" padding="p-5 sm:p-6" className="space-y-4">
           <div>
             <h2 className="text-base font-bold text-slate-800 dark:text-slate-100">
-              Monthly Fee Structure (Class 1 – 12)
+              Monthly Fee Structure (Class 3 – 10)
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Used automatically when generating monthly fee rows for approved students. Updating a class amount also updates existing unpaid months for that class.
@@ -192,7 +192,7 @@ export default function PaymentSettingsTab() {
 
           <div className="rounded-2xl border border-blue-200/70 bg-gradient-to-br from-blue-50/80 to-white/90 p-5 text-center shadow-sm dark:border-white/10 dark:from-slate-800/80 dark:to-slate-900/80">
             <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
-              {payeeName.trim() || 'Kuntal Academy'}
+              {payeeName.trim() || 'English Easy'}
             </p>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               Scan with any UPI app (GPay, PhonePe, Paytm)

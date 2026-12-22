@@ -15,8 +15,7 @@ import {
 } from '../../components/ui';
 import { teacherApi } from '../../services/teacherApi';
 import { getErrorMessage } from '../../services/api';
-
-const SUBJECTS = ['Mathematics', 'Science', 'English & Literature', 'Social Studies', 'Hindi / Bengali', 'Computer'];
+import { CLASS_OPTIONS, DEFAULT_SUBJECT, SUBJECTS } from '../../config/classes';
 
 const emptyQuestion = () => ({
   questionText: '',
@@ -33,7 +32,7 @@ export default function TeacherExamsPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [targetClass, setTargetClass] = useState('10');
-  const [subject, setSubject] = useState('Mathematics');
+  const [subject, setSubject] = useState(DEFAULT_SUBJECT);
   const [description, setDescription] = useState('');
   const [durationMinutes, setDurationMinutes] = useState('20');
   const [questions, setQuestions] = useState([emptyQuestion()]);
@@ -215,7 +214,7 @@ export default function TeacherExamsPage() {
               label="Class"
               value={targetClass}
               onChange={(e) => setTargetClass(e.target.value)}
-              options={Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: `Class ${i + 1}` }))}
+              options={CLASS_OPTIONS}
             />
             <Select
               label="Subject"

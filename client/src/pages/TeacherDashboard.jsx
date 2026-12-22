@@ -58,13 +58,7 @@ const TABS = [
   { id: 'all', label: 'All Students' },
 ];
 
-const CLASS_FILTER_OPTIONS = [
-  { value: 'all', label: 'All Classes' },
-  ...Array.from({ length: 12 }, (_, i) => ({
-    value: String(i + 1),
-    label: `Class ${i + 1}`,
-  })),
-];
+import { CLASS_FILTER_OPTIONS } from '../config/classes';
 
 const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest First' },
@@ -1054,7 +1048,7 @@ export default function TeacherDashboard({ embedded = false }) {
         }
         description={
           deleteTarget?.type === 'single'
-            ? 'This will permanently remove the student profile from Kuntal Academy.'
+            ? 'This will permanently remove the student profile from English Easy.'
             : deleteTarget?.status === 'all'
             ? 'This irreversible action will permanently delete EVERY student record across all statuses.'
             : 'This will permanently delete all rejected student requests.'

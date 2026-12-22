@@ -15,6 +15,7 @@ import {
 } from '../../components/ui';
 import { teacherApi } from '../../services/teacherApi';
 import { getErrorMessage } from '../../services/api';
+import { DEFAULT_SUBJECT } from '../../config/classes';
 
 export default function TeacherResultsPage() {
   const [results, setResults] = useState([]);
@@ -26,7 +27,7 @@ export default function TeacherResultsPage() {
   const [examName, setExamName] = useState('');
   const [examDate, setExamDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [remarks, setRemarks] = useState('');
-  const [subjects, setSubjects] = useState([{ subject: 'Mathematics', marksObtained: '', maxMarks: '100' }]);
+  const [subjects, setSubjects] = useState([{ subject: DEFAULT_SUBJECT, marksObtained: '', maxMarks: '100' }]);
   const [saving, setSaving] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -77,7 +78,7 @@ export default function TeacherResultsPage() {
       setModalOpen(false);
       setExamName('');
       setRemarks('');
-      setSubjects([{ subject: 'Mathematics', marksObtained: '', maxMarks: '100' }]);
+      setSubjects([{ subject: DEFAULT_SUBJECT, marksObtained: '', maxMarks: '100' }]);
       fetchAll();
     } catch (error) {
       toast.error(getErrorMessage(error, 'Could not save result.'));

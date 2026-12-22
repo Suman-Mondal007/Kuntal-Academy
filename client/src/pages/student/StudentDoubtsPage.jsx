@@ -36,6 +36,7 @@ import { useAuth } from '../../context/AuthContext';
 import { api, getErrorMessage } from '../../services/api';
 import { getMediaUrl, optimizedUrl } from '../../utils/cloudinaryUrl';
 import ImagePicker from '../../components/common/ImagePicker';
+import { DEFAULT_SUBJECT, SUBJECTS as SUBJECT_OPTIONS } from '../../config/classes';
 
 const TABS = [
   { id: 'live', label: 'Live Doubt Solve', short: 'Live Solve', icon: Youtube },
@@ -43,25 +44,15 @@ const TABS = [
   { id: 'history', label: 'History', short: 'History', icon: History },
 ];
 
-const SUBJECT_OPTIONS = [
-  'Mathematics',
-  'Science',
-  'English & Literature',
-  'Social Studies',
-  'Hindi / Bengali',
-  'Computer',
-  'Other',
-];
-
 const TOPIC_SUGGESTIONS = [
-  { label: 'Quadratic Equations', subject: 'Mathematics' },
-  { label: 'Light Reflection & Refraction', subject: 'Science' },
-  { label: 'Active and Passive Voice', subject: 'English & Literature' },
-  { label: 'Linear Equations in One Variable', subject: 'Mathematics' },
-  { label: 'Photosynthesis Process', subject: 'Science' },
-  { label: 'Tenses Explained Easily', subject: 'English & Literature' },
-  { label: 'Fractions and Decimals', subject: 'Mathematics' },
-  { label: 'French Revolution Summary', subject: 'Social Studies' },
+  { label: 'Tenses Explained Easily', subject: 'English Grammar' },
+  { label: 'Parts of Speech', subject: 'English Grammar' },
+  { label: 'Essay Writing Tips', subject: 'English Literature' },
+  { label: 'Poem Summary & Themes', subject: 'English Literature' },
+  { label: 'Prepositions Usage', subject: 'English Grammar' },
+  { label: 'Active and Passive Voice', subject: 'English Grammar' },
+  { label: 'Formal & Informal Letter Writing', subject: 'English Literature' },
+  { label: 'Unseen Passage Strategies', subject: 'English Literature' },
 ];
 
 const doubtSchema = z.object({
@@ -128,7 +119,7 @@ export default function StudentDoubtsPage() {
 
   const form = useForm({
     resolver: zodResolver(doubtSchema),
-    defaultValues: { subject: 'Mathematics', title: '', description: '' },
+    defaultValues: { subject: DEFAULT_SUBJECT, title: '', description: '' },
   });
 
   const watchedDescription = form.watch('description') || '';

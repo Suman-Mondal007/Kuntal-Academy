@@ -39,7 +39,7 @@ export const updatePaymentSettingsSchema = z.object({
     })
     .optional()
     .default(''),
-  payeeName: z.string().trim().min(2).max(120).optional().default('Kuntal Academy'),
+  payeeName: z.string().trim().min(2).max(120).optional().default('English Easy'),
   instructions: z.string().trim().max(1000).optional().default(''),
   monthlyFeeByClass: z.preprocess(
     parseJsonRecord,
@@ -164,7 +164,7 @@ function serializeSettings(settings) {
   }
   return {
     upiId: settings.upiId || '',
-    payeeName: settings.payeeName || 'Kuntal Academy',
+    payeeName: settings.payeeName || 'English Easy',
     qrImage: settings.qrImage || { url: '', publicId: '' },
     instructions: settings.instructions || '',
     monthlyFeeByClass: feeObj,

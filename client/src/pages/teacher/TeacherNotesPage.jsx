@@ -29,20 +29,11 @@ import {
 import ClassFilter from '../../components/common/ClassFilter';
 import { teacherApi } from '../../services/teacherApi';
 import { getErrorMessage, resolveAssetUrl } from '../../services/api';
-
-const SUBJECTS = [
-  'Mathematics',
-  'Science',
-  'English & Literature',
-  'Social Studies',
-  'Hindi / Bengali',
-  'Computer',
-  'Other',
-];
+import { CLASS_NUMBER_OPTIONS, DEFAULT_SUBJECT, MAX_CLASS, MIN_CLASS, SUBJECTS } from '../../config/classes';
 
 const noteSchema = z.object({
   title: z.string().trim().min(2, 'Title is required.').max(160),
-  class: z.coerce.number().int().min(1).max(10),
+  class: z.coerce.number().int().min(MIN_CLASS).max(MAX_CLASS),
   subject: z.string().min(2),
   chapter: z.string().trim().max(120).optional().default(''),
   description: z.string().trim().max(1000).optional().default(''),
@@ -68,7 +59,7 @@ export default function TeacherNotesPage() {
     defaultValues: {
       title: '',
       class: 10,
-      subject: 'Mathematics',
+      subject: DEFAULT_SUBJECT,
       chapter: '',
       description: '',
       fileType: 'pdf',
@@ -103,7 +94,7 @@ export default function TeacherNotesPage() {
     form.reset({
       title: '',
       class: classFilter !== 'all' ? Number(classFilter) : 10,
-      subject: subjectFilter !== 'all' ? subjectFilter : 'Mathematics',
+      subject: subjectFilter !== 'all' ? subjectFilter : DEFAULT_SUBJECT,
       chapter: '',
       description: '',
       fileType: 'pdf',
@@ -307,7 +298,7 @@ export default function TeacherNotesPage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Select
               label="Class"
-              options={Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: `Class ${i + 1}` }))}
+              options={CLASS_NUMBER_OPTIONS}
               {...form.register('class')}
             />
             <Select

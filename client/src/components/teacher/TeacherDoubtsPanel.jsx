@@ -26,6 +26,7 @@ import AudioRecorder from '../student/AudioRecorder';
 import { api, getErrorMessage } from '../../services/api';
 import { getMediaUrl, optimizedUrl } from '../../utils/cloudinaryUrl';
 import ImagePicker from '../common/ImagePicker';
+import { CLASS_FILTER_OPTIONS as CLASS_OPTIONS, SUBJECTS } from '../../config/classes';
 
 const STATUS_TABS = [
   { id: 'pending', label: 'Pending' },
@@ -33,24 +34,7 @@ const STATUS_TABS = [
   { id: 'all', label: 'All' },
 ];
 
-const CLASS_OPTIONS = [
-  { value: 'all', label: 'All Classes' },
-  ...Array.from({ length: 12 }, (_, i) => ({
-    value: String(i + 1),
-    label: `Class ${i + 1}`,
-  })),
-];
-
-const SUBJECT_OPTIONS = [
-  'all',
-  'Mathematics',
-  'Science',
-  'English & Literature',
-  'Social Studies',
-  'Hindi / Bengali',
-  'Computer',
-  'Other',
-];
+const SUBJECT_OPTIONS = ['all', ...SUBJECTS];
 
 function formatDate(val) {
   if (!val) return '';

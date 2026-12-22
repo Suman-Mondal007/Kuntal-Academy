@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import { Student } from '../models/Student.js';
 import { Teacher } from '../models/Teacher.js';
 import { FeeRecord } from '../models/FeeRecord.js';
+import { CLASSES } from '../constants/classes.js';
 import { sendStudentStatusEmail } from '../services/emailService.js';
 import { monthKeyFromDate } from '../services/feeCalculationService.js';
 import { storageService } from '../services/storageService.js';
@@ -100,9 +101,9 @@ export const listStudents = asyncHandler(async (req, res) => {
   }));
 
   const countMap = new Map(classCountsRaw.map((c) => [c._id, c.count]));
-  const classSummary = Array.from({ length: 12 }, (_, idx) => ({
-    class: idx + 1,
-    count: countMap.get(idx + 1) || 0,
+  const classSummary = CLASSES.map((cls) => ({
+    class: cls,
+    count: countMap.get(cls) || 0,
   }));
 
   return sendSuccess(res, {

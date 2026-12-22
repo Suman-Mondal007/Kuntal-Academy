@@ -19,15 +19,7 @@ import {
 import ClassFilter from '../../components/common/ClassFilter';
 import { teacherApi } from '../../services/teacherApi';
 import { getErrorMessage } from '../../services/api';
-
-const SUBJECTS = [
-  'Mathematics',
-  'Science',
-  'English & Literature',
-  'Social Studies',
-  'Hindi / Bengali',
-  'Computer',
-];
+import { CLASS_NUMBER_OPTIONS, DEFAULT_SUBJECT, MAX_CLASS, MIN_CLASS, SUBJECTS } from '../../config/classes';
 
 const STATUS_META = {
   not_started: { label: 'Not Started', variant: 'neutral' },
@@ -36,7 +28,7 @@ const STATUS_META = {
 };
 
 const syllabusSchema = z.object({
-  class: z.coerce.number().int().min(1).max(10),
+  class: z.coerce.number().int().min(MIN_CLASS).max(MAX_CLASS),
   subject: z.string().min(2),
   chapterName: z.string().trim().min(2, 'Chapter name is required.').max(160),
   topics: z.string().trim().max(1500).optional().default(''),
@@ -60,7 +52,7 @@ export default function TeacherSyllabusPage() {
     resolver: zodResolver(syllabusSchema),
     defaultValues: {
       class: 10,
-      subject: 'Mathematics',
+      subject: DEFAULT_SUBJECT,
       chapterName: '',
       topics: '',
       plannedDate: '',
@@ -89,7 +81,7 @@ export default function TeacherSyllabusPage() {
     setEditing(null);
     form.reset({
       class: classFilter !== 'all' ? Number(classFilter) : 10,
-      subject: subjectFilter !== 'all' ? subjectFilter : 'Mathematics',
+      subject: subjectFilter !== 'all' ? subjectFilter : DEFAULT_SUBJECT,
       chapterName: '',
       topics: '',
       plannedDate: '',
@@ -160,7 +152,7 @@ export default function TeacherSyllabusPage() {
             Syllabus Tracker
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Track chapter-wise completion across Class 1 to 12.
+            Track chapter-wise completion across Class 3 to 10.
           </p>
         </div>
         <Button icon={Plus} onClick={openCreate}>
@@ -268,7 +260,7 @@ export default function TeacherSyllabusPage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Select
               label="Class"
-              options={Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: `Class ${i + 1}` }))}
+              options={CLASS_NUMBER_OPTIONS}
               {...form.register('class')}
             />
             <Select

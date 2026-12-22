@@ -16,8 +16,7 @@ import {
 import ClassFilter from '../../components/common/ClassFilter';
 import { teacherApi } from '../../services/teacherApi';
 import { getErrorMessage, resolveAssetUrl } from '../../services/api';
-
-const SUBJECTS = ['Mathematics', 'Science', 'English & Literature', 'Social Studies', 'Hindi / Bengali', 'Computer'];
+import { CLASS_OPTIONS, DEFAULT_SUBJECT, SUBJECTS } from '../../config/classes';
 
 export default function TeacherHomeworkPage() {
   const [classFilter, setClassFilter] = useState('all');
@@ -27,7 +26,7 @@ export default function TeacherHomeworkPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [targetClass, setTargetClass] = useState('10');
-  const [subject, setSubject] = useState('Mathematics');
+  const [subject, setSubject] = useState(DEFAULT_SUBJECT);
   const [description, setDescription] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [maxMarks, setMaxMarks] = useState('10');
@@ -183,7 +182,7 @@ export default function TeacherHomeworkPage() {
               label="Class"
               value={targetClass}
               onChange={(e) => setTargetClass(e.target.value)}
-              options={Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: `Class ${i + 1}` }))}
+              options={CLASS_OPTIONS}
             />
             <Select label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)} options={SUBJECTS.map((s) => ({ value: s, label: s }))} />
             <Input label="Due Date" type="date" required value={dueDate} onChange={(e) => setDueDate(e.target.value)} />

@@ -1,6 +1,6 @@
-# Kuntal Academy
+# English Easy
 
-A modern, light-blue glassmorphism MERN platform for **Kuntal Academy**, a personalised coaching and tutoring institute for students from **Class 1 to Class 10**.
+A modern, light-blue glassmorphism MERN platform for **English Easy**, a personalised coaching and tutoring institute for students from **Class 3 to Class 10**.
 
 ---
 
@@ -72,13 +72,13 @@ cp .env.example .env
 ```
 
 Edit `server/.env`:
-- Set `APP_NAME` (default: `Kuntal Academy`)
+- Set `APP_NAME` (default: `English Easy`)
 - Set `PORT` (default: `5001`)
 - Set `MONGO_URI` with its own database name (e.g. `mongodb://127.0.0.1:27017/kuntal_academy`)
 - Set a strong random `JWT_SECRET` (required, minimum 32 characters; server exits if missing or shorter)
 - Set `JWT_ISSUER` and `JWT_AUDIENCE` (default: `kuntal-academy`)
 - Set `COOKIE_PREFIX` (default: `ka_`) and `COOKIE_NAME` (default: `ka_token`)
-- Set `RECEIPT_PREFIX` (default: `KA`)
+- Set `RECEIPT_PREFIX` (default: `EE`)
 - Set `CLIENT_URL` (default: `http://localhost:5174`)
 - Configure SMTP credentials (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`)
 - Configure `CLOUDINARY_FOLDER` (default: `kuntal-academy`)
@@ -130,7 +130,7 @@ Google no longer permits regular Gmail account passwords for third-party SMTP cl
 1. Sign in to your Google Account at **https://myaccount.google.com/**.
 2. Go to **Security** -> enable **2-Step Verification** (required before App Passwords become available).
 3. After enabling 2-Step Verification, visit **https://myaccount.google.com/apppasswords** (or search **"App passwords"** inside Google Account search).
-4. Enter an app name such as **Kuntal Academy** and click **Create**.
+4. Enter an app name such as **English Easy** and click **Create**.
 5. Google will display a **16-character password** (e.g., `abcd efgh ijkl mnop`). Copy it without spaces.
 6. Update `server/.env`:
    ```env
@@ -138,7 +138,7 @@ Google no longer permits regular Gmail account passwords for third-party SMTP cl
    SMTP_PORT=587
    SMTP_USER=your_gmail_address@gmail.com
    SMTP_PASS=abcdefghijklmnop
-   EMAIL_FROM="Kuntal Academy <your_gmail_address@gmail.com>"
+   EMAIL_FROM="English Easy <your_gmail_address@gmail.com>"
    ```
 
 > **Development Note:** When `SMTP_USER` / `SMTP_PASS` are left blank in `NODE_ENV=development`, the server uses Nodemailer's JSON transport fallback and prints the generated OTP in the backend console so you can still test the full registration and password-reset flows locally.

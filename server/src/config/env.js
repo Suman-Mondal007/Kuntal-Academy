@@ -8,7 +8,7 @@ const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 const nodeEnv = process.env.NODE_ENV || 'development';
-const appName = (process.env.APP_NAME || 'Kuntal Academy').trim();
+const appName = (process.env.APP_NAME || 'English Easy').trim();
 
 // Require explicit JWT_SECRET (>= 32 chars) in ALL environments — no hardcoded fallback.
 const jwtSecret = (process.env.JWT_SECRET || '').trim();
@@ -46,7 +46,7 @@ export const env = {
   cookiePrefix,
   cookieName,
   cookieSameSite,
-  receiptPrefix: (process.env.RECEIPT_PREFIX || 'KA').trim().toUpperCase(),
+  receiptPrefix: (process.env.RECEIPT_PREFIX || 'EE').trim().toUpperCase(),
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5174',
   brevo: {
     apiKey: (process.env.BREVO_API_KEY || '').trim(),
@@ -57,7 +57,7 @@ export const env = {
     port: Number(process.env.SMTP_PORT) || 587,
     user: process.env.SMTP_USER || '',
     pass: process.env.SMTP_PASS || '',
-    from: process.env.EMAIL_FROM || `${appName} <no-reply@kuntalacademy.in>`,
+    from: process.env.EMAIL_FROM || `${appName} <no-reply@englisheasy.in>`,
   },
   teacherDefault: {
     username: (process.env.TEACHER_DEFAULT_USERNAME || 'teacher').toLowerCase().trim(),

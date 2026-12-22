@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_CLASS, MIN_CLASS } from '../constants/classes.js';
 
 const indianMobileRegex = /^[6-9]\d{9}$/;
 
@@ -24,10 +25,10 @@ export const studentRegisterSchema = z
       .min(2, 'Full name must be at least 2 characters.')
       .max(100, 'Full name is too long.'),
     class: z.coerce
-      .number({ invalid_type_error: 'Please select a class between 1 and 12.' })
+      .number({ invalid_type_error: `Please select a class between ${MIN_CLASS} and ${MAX_CLASS}.` })
       .int('Class must be a whole number.')
-      .min(1, 'Class must be between 1 and 12.')
-      .max(12, 'Class must be between 1 and 12.'),
+      .min(MIN_CLASS, `Class must be between ${MIN_CLASS} and ${MAX_CLASS}.`)
+      .max(MAX_CLASS, `Class must be between ${MIN_CLASS} and ${MAX_CLASS}.`),
     dob: z
       .string()
       .trim()

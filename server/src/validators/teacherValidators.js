@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_CLASS, MIN_CLASS } from '../constants/classes.js';
 
 const objectIdRegex = /^[a-fA-F0-9]{24}$/;
 
@@ -23,7 +24,7 @@ export const listStudentsQuerySchema = z.object({
 
 export const updateStudentByTeacherSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
-  class: z.coerce.number().int().min(1).max(12).optional(),
+  class: z.coerce.number().int().min(MIN_CLASS).max(MAX_CLASS).optional(),
   dob: z.string().optional(),
   gender: z.enum(['Male', 'Female', 'Other']).optional(),
   schoolName: z.string().trim().min(2).max(150).optional(),

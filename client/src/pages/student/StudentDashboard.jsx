@@ -363,7 +363,7 @@ export default function StudentDashboard() {
                   {clock.greeting}, {firstName}
                 </h1>
                 <p className="mt-1 text-sm text-slate-600">
-                  Enrolled at Kuntal Academy under {teacherProfile.name}.
+                  Enrolled at English Easy under {teacherProfile.name}.
                 </p>
               </div>
             </div>
@@ -493,7 +493,7 @@ export default function StudentDashboard() {
                       )}
                     </div>
                     <p className="mt-0.5 text-xs text-slate-500">
-                      Announcements from Kuntal Academy.
+                      Announcements from English Easy.
                     </p>
                   </div>
                 </div>

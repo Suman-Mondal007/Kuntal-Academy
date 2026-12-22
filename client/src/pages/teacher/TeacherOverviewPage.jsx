@@ -130,7 +130,7 @@ export default function TeacherOverviewPage() {
                 {clock.greeting}, {teacherProfile.name.split(' ')[0]}
               </h1>
               <p className="text-sm text-slate-600">
-                Here is your daily snapshot across Kuntal Academy.
+                Here is your daily snapshot across English Easy.
               </p>
             </div>
           </div>
@@ -260,7 +260,7 @@ export default function TeacherOverviewPage() {
               <h2 className="text-base font-bold text-slate-800 sm:text-lg">
                 Class-Wise Strength
               </h2>
-              <p className="text-xs text-slate-500">Approved students across Class 1 to 12.</p>
+              <p className="text-xs text-slate-500">Approved students across Class 3 to 10.</p>
             </div>
             <Link to="/teacher/students">
               <Button variant="ghost" size="sm" icon={ArrowRight} iconPosition="right">

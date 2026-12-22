@@ -43,7 +43,7 @@ const signupSchema = z
     class: z
       .string()
       .min(1, 'Please select your class.')
-      .refine((v) => Number(v) >= 1 && Number(v) <= 12, 'Select Class 1 to 12.'),
+      .refine((v) => Number(v) >= 3 && Number(v) <= 10, 'Select Class 3 to 10.'),
     dob: z
       .string()
       .min(1, 'Date of birth is required.')
@@ -95,10 +95,7 @@ const STEPS = [
   { id: 3, title: 'Account & OTP', short: 'Account', fields: ['email', 'password', 'confirmPassword'] },
 ];
 
-const CLASS_OPTIONS = Array.from({ length: 12 }, (_, idx) => ({
-  value: String(idx + 1),
-  label: `Class ${idx + 1}`,
-}));
+import { CLASS_OPTIONS } from '../config/classes';
 
 const GENDER_OPTIONS = [
   { value: 'Male', label: 'Male' },
@@ -329,7 +326,7 @@ export default function StudentSignupPage() {
             Student Admission Form
           </Badge>
           <h1 className="font-serif text-2xl font-bold text-slate-800 sm:text-4xl">
-            Join Kuntal Academy
+            Join English Easy
           </h1>
           <p className="mt-2 text-sm text-slate-600">
             Complete the 3 quick steps below. Your details will be reviewed by the teacher.

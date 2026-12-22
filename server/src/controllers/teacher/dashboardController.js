@@ -6,6 +6,7 @@ import { Notification } from '../../models/Notification.js';
 import { Result } from '../../models/Result.js';
 import { Student } from '../../models/Student.js';
 import { Timetable } from '../../models/Timetable.js';
+import { CLASSES } from '../../constants/classes.js';
 import { AppError } from '../../utils/AppError.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
 import { sendSuccess } from '../../utils/apiResponse.js';
@@ -73,12 +74,12 @@ export const getTeacherAggregatedDashboard = asyncHandler(async (_req, res) => {
     0
   );
 
-  // Class strength array (Class 1 to 10)
+  // Class strength array (Class 3 to 10)
   const countMap = new Map(classStrengthRaw.map((item) => [item._id, item.count]));
-  const classStrength = Array.from({ length: 12 }, (_, idx) => ({
-    class: idx + 1,
-    label: `C${idx + 1}`,
-    count: countMap.get(idx + 1) || 0,
+  const classStrength = CLASSES.map((cls) => ({
+    class: cls,
+    label: `C${cls}`,
+    count: countMap.get(cls) || 0,
   }));
 
   // Today's schedule across classes

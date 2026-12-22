@@ -22,10 +22,10 @@ export default function Logo({ to = '/', size = 'md' }) {
             compact ? 'text-base sm:text-lg' : 'text-lg sm:text-xl'
           }`}
         >
-          Kuntal Academy
+          English Easy
         </span>
         <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-600">
-          Classes 1 – 12
+          Classes 3 – 10
         </span>
       </span>
     </Link>
