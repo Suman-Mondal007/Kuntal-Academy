@@ -156,8 +156,7 @@ Google no longer permits regular Gmail account passwords for third-party SMTP cl
 
 ## Default Teacher Login
 
-- **Username:** `teacher` (from `TEACHER_DEFAULT_USERNAME`)
-- **Password:** `teacher` (from `TEACHER_DEFAULT_PASSWORD`)
+- **Username:** 
 
 > A security banner appears in the Teacher Dashboard until you change the default password via **Settings -> Change Password**.
 
