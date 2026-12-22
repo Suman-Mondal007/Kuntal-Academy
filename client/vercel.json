@@ -1,6 +1,6 @@
 {
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://YOUR-NEW-KUNTAL-ACADEMY-BACKEND.onrender.com/api/:path*" },
+    { "source": "/api/:path*", "destination": "https://kuntal-academy.onrender.com/api/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
