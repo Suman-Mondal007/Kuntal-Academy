@@ -2,6 +2,12 @@ import nodemailer from 'nodemailer';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
 
+const EMAIL_TIMEOUT_MS = 10000;
+
+function isBrevoConfigured() {
+  return Boolean(env.brevo.apiKey && env.brevo.senderEmail);
+}
+
 function isSmtpConfigured() {
   return Boolean(
     env.smtp.host &&
@@ -10,6 +16,10 @@ function isSmtpConfigured() {
       !env.smtp.user.includes('your_email@') &&
       !env.smtp.pass.includes('your_16_char')
   );
+}
+
+function isEmailConfigured() {
+  return isBrevoConfigured() || isSmtpConfigured();
 }
 
 function createTransporter() {
@@ -21,10 +31,69 @@ function createTransporter() {
     host: env.smtp.host,
     port: env.smtp.port,
     secure: env.smtp.port === 465,
+    connectionTimeout: EMAIL_TIMEOUT_MS,
+    socketTimeout: EMAIL_TIMEOUT_MS,
     auth: {
       user: env.smtp.user,
       pass: env.smtp.pass,
     },
+  });
+}
+
+async function sendViaBrevo({ to, subject, html, text }) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), EMAIL_TIMEOUT_MS);
+
+  try {
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': env.brevo.apiKey,
+        'content-type': 'application/json',
+        accept: 'application/json',
+      },
+      body: JSON.stringify({
+        sender: {
+          name: env.appName,
+          email: env.brevo.senderEmail,
+        },
+        to: [{ email: to }],
+        subject,
+        htmlContent: html,
+        ...(text ? { textContent: text } : {}),
+      }),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      let errorDetail = '';
+      try {
+        const errBody = await response.json();
+        errorDetail = errBody?.message || JSON.stringify(errBody);
+      } catch {
+        errorDetail = await response.text().catch(() => '');
+      }
+      console.error(`[Email] Brevo API failed (HTTP ${response.status}): ${errorDetail}`);
+      throw new Error(`Brevo API error (HTTP ${response.status}): ${errorDetail}`);
+    }
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+async function deliverEmail({ to, subject, html, text }) {
+  if (isBrevoConfigured()) {
+    await sendViaBrevo({ to, subject, html, text });
+    return;
+  }
+
+  const transporter = createTransporter();
+  await transporter.sendMail({
+    from: env.smtp.from,
+    to,
+    subject,
+    ...(text ? { text } : {}),
+    html,
   });
 }
 
@@ -131,30 +200,25 @@ function buildStatusHtml({ studentName, status }) {
 }
 
 export async function sendOtpEmail({ to, otp, purpose = 'signup' }) {
-  const transporter = createTransporter();
   const subject =
     purpose === 'reset_password'
       ? `${env.appName} — Password Reset Code`
       : `${env.appName} — Email Verification Code`;
 
-  const mailOptions = {
-    from: env.smtp.from,
-    to,
-    subject,
-    text: `Your ${env.appName} verification code is ${otp}. It expires in 5 minutes.`,
-    html: buildOtpHtml({ otp, purpose }),
-  };
+  const text = `Your ${env.appName} verification code is ${otp}. It expires in 5 minutes.`;
+  const html = buildOtpHtml({ otp, purpose });
 
-  if (!isSmtpConfigured()) {
-    await transporter.sendMail(mailOptions);
+  if (!isEmailConfigured()) {
+    const transporter = createTransporter();
+    await transporter.sendMail({ from: env.smtp.from, to, subject, text, html });
     if (!env.isProd) {
-      console.log(`[Email Dev Mode] SMTP not configured. OTP for ${to} (${purpose}): ${otp}`);
+      console.log(`[Email Dev Mode] Email transport not configured. OTP for ${to} (${purpose}): ${otp}`);
     }
     return { simulated: true };
   }
 
   try {
-    await transporter.sendMail(mailOptions);
+    await deliverEmail({ to, subject, html, text });
     return { simulated: false };
   } catch (error) {
     console.error('[Email] Failed to send OTP email:', error.message);
@@ -163,14 +227,12 @@ export async function sendOtpEmail({ to, otp, purpose = 'signup' }) {
 }
 
 export async function sendStudentStatusEmail({ to, studentName, status }) {
-  if (!isSmtpConfigured()) {
+  if (!isEmailConfigured()) {
     return;
   }
 
   try {
-    const transporter = createTransporter();
-    await transporter.sendMail({
-      from: env.smtp.from,
+    await deliverEmail({
       to,
       subject:
         status === 'approved'
@@ -193,14 +255,12 @@ export async function sendPortalNotificationEmail({
   ctaPath = '/student',
   ctaLabel = 'Open Student Portal',
 }) {
-  if (!isSmtpConfigured()) {
+  if (!isEmailConfigured()) {
     return;
   }
 
   try {
-    const transporter = createTransporter();
-    await transporter.sendMail({
-      from: env.smtp.from,
+    await deliverEmail({
       to,
       subject,
       html: `

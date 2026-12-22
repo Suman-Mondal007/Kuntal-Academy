@@ -48,6 +48,10 @@ export const env = {
   cookieSameSite,
   receiptPrefix: (process.env.RECEIPT_PREFIX || 'KA').trim().toUpperCase(),
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5174',
+  brevo: {
+    apiKey: (process.env.BREVO_API_KEY || '').trim(),
+    senderEmail: (process.env.BREVO_SENDER_EMAIL || '').trim(),
+  },
   smtp: {
     host: process.env.SMTP_HOST || '',
     port: Number(process.env.SMTP_PORT) || 587,
