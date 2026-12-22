@@ -1,4 +1,7 @@
 import rateLimit from 'express-rate-limit';
+import { env } from '../config/env.js';
+
+const KEY_PREFIX = `${env.jwtIssuer}:`;
 
 function rateLimitHandler(_req, res, _next, options) {
   res.status(options.statusCode).json({
@@ -16,7 +19,7 @@ export const otpSendLimiter = rateLimit({
   legacyHeaders: false,
   keyGenerator: (req) => {
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
-    return `${req.ip}:${email}`;
+    return `${KEY_PREFIX}${req.ip}:${email}`;
   },
   message: {
     message: 'Too many OTP requests. Please wait 10 minutes before requesting another code.',
@@ -32,7 +35,7 @@ export const otpVerifyLimiter = rateLimit({
   legacyHeaders: false,
   keyGenerator: (req) => {
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
-    return `${req.ip}:${email}`;
+    return `${KEY_PREFIX}${req.ip}:${email}`;
   },
   message: {
     message: 'Too many verification attempts. Please try again later.',
@@ -70,7 +73,7 @@ export const doubtSubmitLimiter = rateLimit({
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: (req) => `${req.user?._id?.toString() || req.ip}`,
+  keyGenerator: (req) => `${KEY_PREFIX}${req.user?._id?.toString() || req.ip}`,
   message: {
     message: 'You have reached the hourly limit of 10 doubt submissions. Please try again shortly.',
   },
@@ -83,7 +86,7 @@ export const uploadLimiter = rateLimit({
   max: 30,
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: (req) => `${req.user?._id?.toString() || req.ip}`,
+  keyGenerator: (req) => `${KEY_PREFIX}${req.user?._id?.toString() || req.ip}`,
   message: {
     message: 'Too many file uploads. Please wait before uploading again.',
   },
@@ -108,7 +111,7 @@ export const feeProofLimiter = rateLimit({
   max: 5,
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: (req) => `${req.user?._id?.toString() || req.ip}`,
+  keyGenerator: (req) => `${KEY_PREFIX}${req.user?._id?.toString() || req.ip}`,
   message: {
     message: 'Too many payment proof submissions. Please wait an hour and try again.',
   },
@@ -121,7 +124,7 @@ export const feedbackSubmitLimiter = rateLimit({
   max: 3,
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: (req) => `${req.user?._id?.toString() || req.ip}`,
+  keyGenerator: (req) => `${KEY_PREFIX}${req.user?._id?.toString() || req.ip}`,
   message: {
     message: 'You can submit up to 3 feedbacks per day. Please try again tomorrow.',
   },

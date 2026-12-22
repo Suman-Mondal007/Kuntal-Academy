@@ -1,7 +1,7 @@
 {
-  "name": "sahitya-bhavan-server",
+  "name": "kuntal-academy-server",
   "version": "1.0.0",
-  "description": "Backend REST API for Sahitya Bhavan coaching platform",
+  "description": "Backend REST API for Kuntal Academy coaching platform",
   "main": "src/server.js",
   "type": "module",
   "engines": {

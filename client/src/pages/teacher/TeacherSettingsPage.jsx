@@ -8,6 +8,7 @@ import { Avatar, Badge, Button, GlassCard, Input } from '../../components/ui';
 import { ThemePreferencesSection } from '../../components/ui/PortalControls';
 import { useAuth } from '../../context/AuthContext';
 import { teacherProfile } from '../../config/teacherProfile';
+import { ACADEMIC_YEAR_KEY } from '../../config/appKeys';
 import { teacherApi } from '../../services/teacherApi';
 import { getErrorMessage } from '../../services/api';
 
@@ -26,7 +27,7 @@ export default function TeacherSettingsPage() {
   const { user, setUser } = useAuth();
   const [academicYear, setAcademicYear] = useState(() => {
     try {
-      return localStorage.getItem('sb_academic_year') || '2026–27';
+      return localStorage.getItem(ACADEMIC_YEAR_KEY) || '2026–27';
     } catch {
       return '2026–27';
     }
@@ -50,7 +51,7 @@ export default function TeacherSettingsPage() {
 
   const handleSaveAcademicYear = () => {
     try {
-      localStorage.setItem('sb_academic_year', academicYear.trim() || '2026–27');
+      localStorage.setItem(ACADEMIC_YEAR_KEY, academicYear.trim() || '2026–27');
       toast.success('Academic year preference saved.');
     } catch {
       toast.error('Could not save preference.');

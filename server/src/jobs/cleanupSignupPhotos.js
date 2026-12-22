@@ -1,4 +1,5 @@
 import cron from 'node-cron';
+import { env } from '../config/env.js';
 import { Student } from '../models/Student.js';
 import { isCloudinaryConfigured, storageService } from '../services/storageService.js';
 
@@ -29,10 +30,12 @@ export async function runSignupPhotoCleanup() {
     }
 
     if (deleted > 0) {
-      console.log(`[Cleanup] Removed ${deleted} orphaned signup photo(s) from Cloudinary.`);
+      console.log(
+        `[${env.appName} Cleanup] Removed ${deleted} orphaned signup photo(s) from Cloudinary folder "${env.cloudinary.folder}".`
+      );
     }
   } catch (err) {
-    console.warn('[Cleanup] Signup photo cleanup error:', err.message);
+    console.warn(`[${env.appName} Cleanup] Signup photo cleanup error:`, err.message);
   }
 }
 

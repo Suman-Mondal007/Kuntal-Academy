@@ -5,7 +5,7 @@ import { Teacher } from '../models/Teacher.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
-export const AUTH_COOKIE_NAME = 'sb_token';
+export const AUTH_COOKIE_NAME = env.cookieName;
 
 export function getCookieOptions() {
   return {
@@ -18,7 +18,11 @@ export function getCookieOptions() {
 }
 
 export function signAuthToken(payload) {
-  return jwt.sign(payload, env.jwtSecret, { expiresIn: env.jwtExpiresIn });
+  return jwt.sign(payload, env.jwtSecret, {
+    expiresIn: env.jwtExpiresIn,
+    issuer: env.jwtIssuer,
+    audience: env.jwtAudience,
+  });
 }
 
 export const protectAuth = asyncHandler(async (req, _res, next) => {
@@ -29,7 +33,10 @@ export const protectAuth = asyncHandler(async (req, _res, next) => {
 
   let decoded;
   try {
-    decoded = jwt.verify(token, env.jwtSecret);
+    decoded = jwt.verify(token, env.jwtSecret, {
+      issuer: env.jwtIssuer,
+      audience: env.jwtAudience,
+    });
   } catch {
     throw new AppError('Session expired or invalid. Please log in again.', 401);
   }

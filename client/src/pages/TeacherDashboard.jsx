@@ -1054,7 +1054,7 @@ export default function TeacherDashboard({ embedded = false }) {
         }
         description={
           deleteTarget?.type === 'single'
-            ? 'This will permanently remove the student profile from Sahitya Bhavan.'
+            ? 'This will permanently remove the student profile from Kuntal Academy.'
             : deleteTarget?.status === 'all'
             ? 'This irreversible action will permanently delete EVERY student record across all statuses.'
             : 'This will permanently delete all rejected student requests.'
